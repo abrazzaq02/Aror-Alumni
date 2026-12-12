@@ -1,6 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { isConfigured } from "@/lib/config";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
 
@@ -8,6 +10,8 @@ export type AdminRole = "admin" | "super_admin" | null;
 
 /** Loads the signed-in user, their profile and admin role once per request. */
 export const getAuthContext = cache(async () => {
+  await connection(); // always render per request (never prerender auth state)
+  if (!isConfigured()) redirect("/setup");
   const supabase = await createClient();
   const {
     data: { user },

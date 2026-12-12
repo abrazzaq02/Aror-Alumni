@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { siteUrl } from "@/lib/config";
 import { REMEMBER_COOKIE } from "@/lib/supabase/cookies";
 import { checkRateLimit, clearAttempts, clientIp, recordAttempt } from "@/lib/rate-limit";
 import {
@@ -20,9 +21,6 @@ import {
 import { safeRedirect } from "@/lib/utils";
 import type { ActionResult } from "@/lib/types";
 
-function siteUrl() {
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
-}
 
 /* ------------------------------------------------------------------ LOGIN */
 
