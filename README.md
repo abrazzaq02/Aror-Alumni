@@ -123,9 +123,26 @@ git push origin main
 ## 5. Deploy to Vercel
 
 1. In [vercel.com/new](https://vercel.com/new), import the GitHub repository. Next.js is detected automatically.
-2. Under **Settings → Environment Variables**, add the four variables above. Set `NEXT_PUBLIC_SITE_URL` to the Vercel domain.
+2. Under **Settings → Environment Variables**, add the four variables above (for Production, Preview and Development). Set `NEXT_PUBLIC_SITE_URL` to the Vercel domain. Add them **before** the first deploy, or redeploy afterwards.
 3. Deploy.
 4. Back in Supabase **Auth → URL Configuration**, set the Site URL and redirect URL to the Vercel domain.
+5. Visit `/api/health` and make sure every check is ✓.
+
+
+### Troubleshooting a Vercel deployment
+
+After deploying, open **`https://<your-site>/api/health`**. It checks every piece and says exactly what to fix (it never shows secret values):
+
+| What you see | Cause | Fix |
+|---|---|---|
+| Every page shows **"Deployment setup"** | Environment variables missing | Add the 4 variables in Vercel → Settings → Environment Variables, then **Redeploy** |
+| Still shows "Deployment setup" after adding them | `NEXT_PUBLIC_` values are built into the app | Deployments → ⋯ → **Redeploy** (adding variables alone doesn't update a build) |
+| Health: *"Tables not found"* | Schema SQL not run | Run `supabase/migrations/…_schema.sql` in the Supabase SQL editor |
+| Health: *"SUPABASE_SERVICE_ROLE_KEY was rejected"* | Wrong or mismatched key | Copy the **service_role / secret** key from the *same* project |
+| Health: *"Supabase reachable" failed* | Wrong URL or anon key | URL must be `https://<ref>.supabase.co` with nothing after it |
+| Build log: *"No Output Directory named 'public'"* | Framework preset set to "Other" | Fixed by the included `vercel.json`; or set Framework Preset to **Next.js** |
+| Registration emails never arrive | Built-in mailer limit (~2–4/hour) | Add custom SMTP in Supabase → Auth → SMTP |
+| Email links point to `localhost` | `NEXT_PUBLIC_SITE_URL` wrong | Set it to your Vercel URL (the app also falls back to the Vercel domain automatically) and update Supabase → Auth → URL Configuration |
 
 ---
 

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isConfigured } from "@/lib/config";
 import { REMEMBER_COOKIE, applyRemember } from "./cookies";
 
 const PROTECTED_PREFIXES = [
@@ -24,9 +25,19 @@ export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request: { headers: requestHeaders } });
   const remember = request.cookies.get(REMEMBER_COOKIE)?.value !== "0";
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return response;
+  // Misconfigured deployment (e.g. env vars missing on Vercel): show a setup
+  // page instead of crashing every route with a 500.
+  if (!isConfigured()) {
+    const path = request.nextUrl.pathname;
+    if (path === "/setup" || path.startsWith("/api/health")) return response;
+    const setupUrl = request.nextUrl.clone();
+    setupUrl.pathname = "/setup";
+    setupUrl.search = "";
+    return NextResponse.rewrite(setupUrl);
+  }
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -44,9 +55,14 @@ export async function updateSession(request: NextRequest) {
   });
 
   // IMPORTANT: getUser() revalidates the token with Supabase Auth.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  let user = null;
+  try {
+    ({
+      data: { user },
+    } = await supabase.auth.getUser());
+  } catch (e) {
+    console.error("Supabase auth check failed in proxy:", e instanceof Error ? e.message : e);
+  }
 
   const path = request.nextUrl.pathname;
   const isProtected = PROTECTED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
