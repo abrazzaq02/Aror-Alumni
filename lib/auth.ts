@@ -1,0 +1,52 @@
+import "server-only";
+import { cache } from "react";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import type { Profile } from "@/lib/types";
+
+export type AdminRole = "admin" | "super_admin" | null;
+
+/** Loads the signed-in user, their profile and admin role once per request. */
+export const getAuthContext = cache(async () => {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { supabase, user: null, profile: null as Profile | null, role: null as AdminRole };
+
+  const [{ data: profile }, { data: roleRow }] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle<Profile>(),
+    supabase.from("admin_roles").select("role").eq("user_id", user.id).maybeSingle<{ role: AdminRole }>(),
+  ]);
+
+  return { supabase, user, profile: profile ?? null, role: roleRow?.role ?? null };
+});
+
+/** Use in protected pages. Redirects to the right step of the funnel. */
+export async function requireUser() {
+  const ctx = await getAuthContext();
+  if (!ctx.user) redirect("/login");
+  if (!ctx.profile) redirect("/auth/signout");
+  if (!ctx.profile.registration_completed) redirect("/verify-otp?step=password");
+  return ctx as typeof ctx & { user: NonNullable<typeof ctx.user>; profile: Profile };
+}
+
+export async function requireOnboarded() {
+  const ctx = await requireUser();
+  if (!ctx.profile.onboarding_completed) redirect("/onboarding");
+  return ctx;
+}
+
+/** Pages for the alumni community: approved accounts only (also enforced by RLS). */
+export async function requireApproved() {
+  const ctx = await requireOnboarded();
+  if (ctx.profile.status !== "approved") redirect("/pending");
+  return ctx;
+}
+
+export async function requireAdmin() {
+  const ctx = await requireOnboarded();
+  if (!ctx.role) redirect("/dashboard");
+  return ctx;
+}

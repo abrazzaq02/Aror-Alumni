@@ -1,0 +1,163 @@
+# Aror Alumni
+
+**One University. Countless Connections.**
+
+Full-stack alumni networking platform for Aror University of Art, Architecture, Design & Heritage, Sukkur. Only verified `@aror.edu.pk` email holders can register, and an optional admin approval step confirms alumni status.
+
+**Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · shadcn/ui · Lucide · Supabase (Postgres, Auth, Storage, Realtime) · Vercel
+
+---
+
+## Features
+
+| Area | What it does |
+|---|---|
+| **Auth** | Login (remember me, forgot password) and a 3-step registration: details → 6-digit email OTP → password. The `@aror.edu.pk` domain is validated in the browser, in server actions **and** by a database trigger on `auth.users`. |
+| **Security** | Passwords are hashed by Supabase Auth. OTPs expire after 10 minutes. There are database-backed rate limits on OTP sends, OTP checks, logins and password resets, and duplicate registrations are blocked. RLS is on every table, column-level grants apply, and admin checks run in Postgres. |
+| **Profiles** | Onboarding wizard, avatar upload (Supabase Storage), edit profile, public profile pages. |
+| **Directory** | Search by name, batch, department, graduation year, profession and city, with pagination. |
+| **Batches** | Spring 2022, Fall 2022, Fall 2023 and Fall 2024 come seeded. Admins can add more (Spring 2025, Fall 2025, …). |
+| **Connections & chat** | Request → accept/reject → private 1:1 chat. Real-time delivery, typing indicator, online presence, unread counts, "Seen/Delivered", message history. |
+| **Privacy** | Show/hide photo, workplace, LinkedIn and contact details. Visibility can be set to everyone, batch only or connections only. These rules are enforced in the database view `alumni_directory`. |
+| **Notifications** | Real-time toasts plus a notifications page for requests, acceptances and account approvals. |
+| **Admin panel** | Platform stats; approve, reject, suspend or reactivate users; grant admin roles (super admin only); manage batches; handle reports; switch the approval requirement on or off. |
+
+## Pages
+
+`/` landing · `/login` · `/register` · `/verify-otp` · `/forgot-password` · `/reset-password` · `/onboarding` (profile setup) · `/dashboard` · `/profile` · `/profile/edit` · `/alumni` (directory) · `/alumni/[id]` · `/batches` · `/batches/[slug]` · `/messages` · `/messages/[id]` · `/requests` · `/notifications` · `/settings` (privacy and password) · `/pending` · `/admin` · `/admin/users` · `/admin/batches` · `/admin/reports`
+
+## Project structure
+
+```
+app/
+  (auth)/            login, register, verify-otp, forgot/reset password
+  (app)/             authenticated shell (sidebar + top nav) and all member pages
+    admin/           admin panel (guarded in layout + RLS + RPC checks)
+  actions/           server actions (auth, profile, connections, admin, …)
+  auth/              /auth/confirm (email links), /auth/signout
+  onboarding/        profile setup
+components/          UI (shadcn/ui in components/ui), chat, shell, admin
+lib/                 supabase clients, auth context, validation (zod), rate limiting
+proxy.ts             session refresh + route protection (Next 16 "proxy", formerly middleware)
+supabase/
+  migrations/        complete SQL schema, RLS policies, functions, storage, seed batches
+  templates/         email templates (OTP code + password reset)
+  config.jsonc       local Supabase config
+```
+
+---
+
+## 1. Supabase setup
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. **Run the schema:** open *SQL Editor*, paste the whole of `supabase/migrations/20261212000000_aror_alumni_schema.sql` and run it. This creates the tables, RLS policies, functions, triggers, the `avatars` storage bucket, Realtime publication and the seed batches.
+   *(Or with the CLI: `npx supabase link --project-ref <ref>`, then `npx supabase db push`.)*
+3. **Auth → Providers → Email:**
+   - Enable the Email provider and turn on **Confirm email**.
+   - Set **Email OTP Expiration** to `600` seconds and **Email OTP Length** to `6`.
+   - Under password requirements, set the minimum length to `8` and require lowercase, uppercase and digits.
+4. **Auth → Email Templates.** The app verifies a 6-digit code, so the templates must include `{{ .Token }}`:
+   - **Confirm signup** and **Magic Link**: paste `supabase/templates/otp.html` (subject: *Your Aror Alumni verification code*).
+   - **Reset Password**: paste `supabase/templates/recovery.html`.
+5. **Auth → URL Configuration:** set **Site URL** to your production URL (for example `https://aror-alumni.vercel.app`). Add `http://localhost:3000/**` and `https://<your-domain>/**` to the redirect URLs.
+6. **Auth → SMTP (strongly recommended for production):** Supabase's built-in mailer sends only a few emails per hour. Add your own SMTP provider (Resend, SendGrid, Brevo, Gmail Workspace, …).
+7. **Create the first admin.** Register normally through the app, then run this in the SQL editor:
+   ```sql
+   insert into public.admin_roles (user_id, role)
+   select id, 'super_admin' from public.profiles where email = 'you@aror.edu.pk';
+   update public.profiles set status = 'approved' where email = 'you@aror.edu.pk';
+   ```
+   From then on, admins approve everyone else in `/admin`. To turn approval off (new accounts auto-approved), use the toggle on the admin overview.
+
+## 2. Environment variables
+
+Copy `.env.example` to `.env.local`:
+
+| Variable | Where to find it | Exposed to browser? |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Project Settings → API | yes |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon / publishable key | yes (protected by RLS) |
+| `NEXT_PUBLIC_SITE_URL` | your site URL | yes |
+| `SUPABASE_SERVICE_ROLE_KEY` | service_role / secret key | **no, server only** |
+
+The service role key is used only in server actions, for rate limiting and registration bookkeeping. Never prefix it with `NEXT_PUBLIC_`.
+
+## 3. Run locally
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Open http://localhost:3000.
+
+**Optional: fully local Supabase** (needs Docker):
+
+```bash
+npx supabase start
+```
+
+This applies the migration and prints a local URL and keys for `.env.local`. Emails (OTP codes, reset links) appear in Mailpit at http://127.0.0.1:54324.
+
+Other scripts: `npm run build`, `npm run lint`, `npm run typecheck`.
+
+## 4. Push to GitHub
+
+```bash
+git add .
+```
+
+```bash
+git commit -m "Aror Alumni platform"
+```
+
+```bash
+git push origin main
+```
+
+`.env.local` is git-ignored. Never commit keys.
+
+## 5. Deploy to Vercel
+
+1. In [vercel.com/new](https://vercel.com/new), import the GitHub repository. Next.js is detected automatically.
+2. Under **Settings → Environment Variables**, add the four variables above. Set `NEXT_PUBLIC_SITE_URL` to the Vercel domain.
+3. Deploy.
+4. Back in Supabase **Auth → URL Configuration**, set the Site URL and redirect URL to the Vercel domain.
+
+---
+
+## Security model (summary)
+
+- **Domain lock:** the `enforce_university_email` trigger rejects any `auth.users` row whose email does not end in `@aror.edu.pk`, even for direct API calls with the anon key.
+- **Profiles:** the raw `profiles` table is readable only by its owner and admins. Everyone else reads through the `alumni_directory` view, which filters by approval and visibility and masks hidden fields. Users can update only whitelisted columns, and a trigger prevents changes to `status`, `email` and similar fields.
+- **Chat:** messages can be read only by conversation participants. Messages can be inserted only by a participant whose connection is still `accepted` and whose account is approved.
+- **Connections, notifications, admin actions** go through `SECURITY DEFINER` RPCs that check `auth.uid()` and `is_admin()` server-side. Users cannot create notifications or grant themselves roles.
+- **Rate limits** are stored in `auth_rate_limits`, which only the service role can access, on top of Supabase Auth's own limits.
+- **Known trade-offs:**
+  - Online presence and typing indicators use public Realtime channels. They expose user IDs and "is typing" events, never message content.
+  - The avatars bucket is public with random filenames. The privacy setting hides the URL from other users.
+
+## Tested flows
+
+Tested end to end with Playwright against a local Supabase stack:
+
+- Domain rejection on the client and the server (Gmail, Yahoo, other universities, lookalike domains).
+- Registration with OTP from email, duplicate-registration block, and onboarding.
+- Pending-user lockout, admin approval and the approval notification.
+- Directory search and filters, and batch pages.
+- Chat request → accept → real-time messaging with "Seen" receipts.
+- Privacy masking, avatar upload, profile edit, logout and route protection.
+- Password reset via email link, and suspension lockout.
+
+A REST-level RLS test confirmed that each of the following is blocked:
+
+- Reading another user's raw profile.
+- Editing another user's profile, or changing your own status.
+- Granting yourself admin, or calling admin RPCs as a non-admin.
+- Forging notifications or creating batches.
+- Reading the rate-limit table.
+- Reading or injecting messages in someone else's chat.
+- Anonymous access to the directory.
