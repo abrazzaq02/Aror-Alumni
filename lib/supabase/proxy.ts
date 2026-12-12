@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isConfigured } from "@/lib/config";
 import { REMEMBER_COOKIE, applyRemember } from "./cookies";
+import { env } from "@/lib/env";
 
 const PROTECTED_PREFIXES = [
   "/dashboard",
@@ -36,8 +37,8 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.rewrite(setupUrl);
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+  const url = env.supabaseUrl!;
+  const key = env.supabaseAnonKey!;
 
   const supabase = createServerClient(url, key, {
     cookies: {
