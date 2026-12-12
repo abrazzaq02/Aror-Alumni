@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseHost = supabaseUrl ? new URL(supabaseUrl) : null;
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+let supabaseHost: URL | null = null;
+try {
+  supabaseHost = supabaseUrl ? new URL(supabaseUrl) : null;
+} catch {
+  // invalid URL: reported on the /setup page instead of failing the build
+}
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,

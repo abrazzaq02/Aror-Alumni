@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { invalidEnv, missingEnv } from "@/lib/config";
+import { env } from "@/lib/env";
 
 export interface HealthCheck {
   name: string;
@@ -20,8 +21,8 @@ export async function runHealthChecks(): Promise<HealthCheck[]> {
   });
   if (missing.length || invalid.length) return checks;
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/$/, "");
-  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+  const url = env.supabaseUrl!;
+  const anon = env.supabaseAnonKey!;
 
   try {
     const res = await fetch(`${url}/auth/v1/health`, { headers: { apikey: anon }, cache: "no-store", signal: AbortSignal.timeout(8000) });
@@ -36,7 +37,7 @@ export async function runHealthChecks(): Promise<HealthCheck[]> {
     return checks;
   }
 
-  const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const admin = createClient(url, env.serviceRoleKey!, { auth: { persistSession: false, autoRefreshToken: false } });
 
   // A real (non-HEAD) query, so errors come back with a code and message.
   const { data: batchRows, error: batchErr, status } = await admin.from("batches").select("id").limit(100);

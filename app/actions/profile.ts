@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { fieldErrors, firstError, privacySchema, profileSchema } from "@/lib/validation";
 import type { ActionResult } from "@/lib/types";
+import { env } from "@/lib/env";
 
 async function currentUser() {
   const supabase = await createClient();
@@ -79,7 +80,7 @@ export async function updateAvatarAction(avatarUrl: string | null): Promise<Acti
   if (!user) return { ok: false, error: "Please sign in again." };
 
   if (avatarUrl) {
-    const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/avatars/${user.id}/`;
+    const base = `${env.supabaseUrl}/storage/v1/object/public/avatars/${user.id}/`;
     if (!avatarUrl.startsWith(base)) return { ok: false, error: "Invalid avatar location." };
   }
 

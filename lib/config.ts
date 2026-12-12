@@ -1,11 +1,13 @@
+import { env } from "@/lib/env";
+
 /**
  * Deployment configuration checks. Only variable NAMES are ever reported,
  * never their values.
  */
 export const REQUIRED_ENV = [
-  { name: "NEXT_PUBLIC_SUPABASE_URL", value: process.env.NEXT_PUBLIC_SUPABASE_URL, where: "Supabase → Project Settings → API → Project URL" },
-  { name: "NEXT_PUBLIC_SUPABASE_ANON_KEY", value: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, where: "Supabase → Project Settings → API → anon / publishable key" },
-  { name: "SUPABASE_SERVICE_ROLE_KEY", value: process.env.SUPABASE_SERVICE_ROLE_KEY, where: "Supabase → Project Settings → API → service_role / secret key" },
+  { name: "NEXT_PUBLIC_SUPABASE_URL", value: env.supabaseUrl, where: "Supabase → Connect button (top bar) or Project Settings → Data API → Project URL" },
+  { name: "NEXT_PUBLIC_SUPABASE_ANON_KEY", value: env.supabaseAnonKey, where: "Supabase → Project Settings → API Keys → Publishable key (or legacy anon key)" },
+  { name: "SUPABASE_SERVICE_ROLE_KEY", value: env.serviceRoleKey, where: "Supabase → Project Settings → API Keys → Secret key (or legacy service_role key)" },
 ] as const;
 
 export function missingEnv() {
@@ -14,7 +16,7 @@ export function missingEnv() {
 
 export function invalidEnv() {
   const problems: string[] = [];
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const url = env.supabaseUrl;
   if (url) {
     try {
       const u = new URL(url);
@@ -24,8 +26,8 @@ export function invalidEnv() {
       problems.push("NEXT_PUBLIC_SUPABASE_URL is not a valid URL (expected https://<ref>.supabase.co)");
     }
   }
-  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const anon = env.supabaseAnonKey;
+  const service = env.serviceRoleKey;
   if (anon && service && anon === service) problems.push("NEXT_PUBLIC_SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are identical — the public key must be the anon/publishable key");
   if (anon?.startsWith("sb_secret_")) problems.push("NEXT_PUBLIC_SUPABASE_ANON_KEY is a SECRET key — use the anon/publishable key here");
   return problems;
