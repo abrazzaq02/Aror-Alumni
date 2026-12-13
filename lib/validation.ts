@@ -35,7 +35,9 @@ export const fullNameSchema = z
   .max(100, "Name is too long")
   .regex(/^[\p{L}\p{M}.'\- ]+$/u, "Name can only contain letters, spaces, . ' and -");
 
-export const otpSchema = z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code");
+/** Supabase's "Email OTP length" setting (6 by default; 6–10 allowed). */
+export const OTP_LENGTH = Math.min(10, Math.max(6, Number(process.env.NEXT_PUBLIC_OTP_LENGTH) || 6));
+export const otpSchema = z.string().trim().regex(/^\d{6,10}$/, `Enter the ${OTP_LENGTH}-digit code`);
 
 export const loginSchema = z.object({
   email: universityEmail,

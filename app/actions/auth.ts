@@ -3,8 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { siteUrl } from "@/lib/config";
+import { siteUrl } from "@/lib/site-url";
 import { REMEMBER_COOKIE } from "@/lib/supabase/cookies";
 import { checkRateLimit, clearAttempts, clientIp, recordAttempt } from "@/lib/rate-limit";
 import {
@@ -67,7 +66,7 @@ export async function loginAction(_prev: ActionResult | null, formData: FormData
     return { ok: false, error: "Only @aror.edu.pk accounts can sign in." };
   }
 
-  await clearAttempts("login", email);
+  await clearAttempts("login", supabase);
   redirect(next);
 }
 
@@ -102,14 +101,13 @@ async function sendOtp(email: string, fullName: string): Promise<ActionResult> {
   if (ipLimited) return { ok: false, error: ipLimited };
 
   // Prevent duplicate registrations.
-  const admin = createAdminClient();
-  const { data: existing, error: lookupError } = await admin
-    .from("profiles")
-    .select("registration_completed")
-    .eq("email", email)
-    .maybeSingle();
-  if (lookupError) return { ok: false, error: "Could not start registration. Please try again." };
-  if (existing?.registration_completed) {
+  const supabase = await createClient();
+  const { data: registered, error: lookupError } = await supabase.rpc("email_registered", { p_email: email });
+  if (lookupError) {
+    console.error("registration lookup failed", lookupError.message);
+    return { ok: false, error: "Could not start registration. Please try again." };
+  }
+  if (registered) {
     return { ok: false, error: "An account with this email already exists. Please log in instead." };
   }
 
@@ -118,10 +116,15 @@ async function sendOtp(email: string, fullName: string): Promise<ActionResult> {
 
   await Promise.all([recordAttempt("otp", email), recordAttempt("otp-ip", ip)]);
 
-  const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { shouldCreateUser: true, data: { full_name: fullName } },
+    options: {
+      shouldCreateUser: true,
+      data: { full_name: fullName },
+      // If the email template contains a link instead of the code, clicking
+      // it signs the user in and brings them back to set their password.
+      emailRedirectTo: `${await siteUrl()}/auth/confirm?next=/verify-otp`,
+    },
   });
   if (error) {
     if (error.status === 429) return { ok: false, error: "Too many emails sent. Please wait a minute and try again." };
@@ -145,7 +148,7 @@ export async function verifyRegistrationOtp(email: string, token: string): Promi
     await recordAttempt("otp-verify", e.data);
     return { ok: false, error: "That code is invalid or has expired. Request a new one." };
   }
-  await clearAttempts("otp-verify", e.data);
+  await clearAttempts("otp-verify", supabase);
   return { ok: true, message: "Email verified!" };
 }
 
@@ -170,8 +173,7 @@ export async function completeRegistration(
     return { ok: false, error: "Please verify your email first." };
   }
 
-  const admin = createAdminClient();
-  const { data: profile } = await admin
+  const { data: profile } = await supabase
     .from("profiles")
     .select("registration_completed")
     .eq("id", user.id)
@@ -191,14 +193,13 @@ export async function completeRegistration(
   }
 
   const fullName = fullNameSchema.safeParse(formData.get("fullName"));
-  const { error: updateError } = await admin
-    .from("profiles")
-    .update({
-      registration_completed: true,
-      ...(fullName.success ? { full_name: fullName.data } : {}),
-    })
-    .eq("id", user.id);
-  if (updateError) return { ok: false, error: "Could not finish registration. Please try again." };
+  const { error: updateError } = await supabase.rpc("complete_registration", {
+    p_full_name: fullName.success ? fullName.data : null,
+  });
+  if (updateError) {
+    console.error("complete_registration failed", updateError.message);
+    return { ok: false, error: "Could not finish registration. Please try again." };
+  }
 
   redirect("/onboarding");
 }
@@ -222,7 +223,7 @@ export async function requestPasswordReset(
 
   const supabase = await createClient();
   await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${siteUrl()}/auth/confirm?next=/reset-password`,
+    redirectTo: `${await siteUrl()}/auth/confirm?next=/reset-password`,
   });
 
   // Same response whether or not the account exists (prevents account enumeration).

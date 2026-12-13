@@ -8,11 +8,8 @@ const clean = (v: string | undefined) => (v ?? "").trim().replace(/^["']|["']$/g
 
 export const env = {
   supabaseUrl: clean(process.env.NEXT_PUBLIC_SUPABASE_URL)?.replace(/\/+$/, ""),
+  // next.config.ts also maps SUPABASE_ANON_KEY / *_PUBLISHABLE_KEY onto this name
   supabaseAnonKey: clean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) ?? clean(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
-  // server-only (undefined in the browser bundle)
-  get serviceRoleKey() {
-    return clean(process.env.SUPABASE_SERVICE_ROLE_KEY) ?? clean(process.env.SUPABASE_SECRET_KEY);
-  },
 };
 
 function required(name: string, value: string | undefined) {

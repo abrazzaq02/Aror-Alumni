@@ -56,10 +56,10 @@ supabase/
    - Enable the Email provider and turn on **Confirm email**.
    - Set **Email OTP Expiration** to `600` seconds and **Email OTP Length** to `6`.
    - Under password requirements, set the minimum length to `8` and require lowercase, uppercase and digits.
-4. **Auth → Email Templates.** The app verifies a 6-digit code, so the templates must include `{{ .Token }}`:
+4. **Auth → Email Templates.** The app verifies a 6-digit code, so the templates should include `{{ .Token }}`. (If you skip this step, Supabase's default email contains a link instead; clicking it in the same browser also works.)
    - **Confirm signup** and **Magic Link**: paste `supabase/templates/otp.html` (subject: *Your Aror Alumni verification code*).
    - **Reset Password**: paste `supabase/templates/recovery.html`.
-5. **Auth → URL Configuration:** set **Site URL** to your production URL (for example `https://aror-alumni.vercel.app`). Add `http://localhost:3000/**` and `https://<your-domain>/**` to the redirect URLs.
+5. **Auth → URL Configuration:** set **Site URL** to your production URL (for example `https://aror-alumni.vercel.app`). Add `http://localhost:3000/**` and `https://<your-domain>/**` to the redirect URLs. Password-reset and verification links only work for URLs on this list.
 6. **Auth → SMTP (strongly recommended for production):** Supabase's built-in mailer sends only a few emails per hour. Add your own SMTP provider (Resend, SendGrid, Brevo, Gmail Workspace, …).
 7. **Create the first admin.** Register normally through the app, then run this in the SQL editor:
    ```sql
@@ -71,16 +71,18 @@ supabase/
 
 ## 2. Environment variables
 
-Copy `.env.example` to `.env.local`:
+Only **two** variables are required. Copy `.env.example` to `.env.local`:
 
-| Variable | Where to find it | Exposed to browser? |
+| Variable | Where to find it | Required? |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Project Settings → API | yes |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon / publishable key | yes (protected by RLS) |
-| `NEXT_PUBLIC_SITE_URL` | your site URL | yes |
-| `SUPABASE_SERVICE_ROLE_KEY` | service_role / secret key | **no, server only** |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase → **Connect** button, or Project Settings → Data API → Project URL | **yes** |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Project Settings → API Keys → **Publishable** key (or legacy `anon` key) | **yes** |
+| `NEXT_PUBLIC_SITE_URL` | your public site URL | optional (auto-detected) |
+| `NEXT_PUBLIC_OTP_LENGTH` | only if you changed Supabase's *Email OTP Length* | optional (default `6`) |
 
-The service role key is used only in server actions, for rate limiting and registration bookkeeping. Never prefix it with `NEXT_PUBLIC_`.
+- Both values are public by design. All data is protected by Row Level Security and `SECURITY DEFINER` functions in Postgres, so **no service_role / secret key is needed**. Never put a secret key in a `NEXT_PUBLIC_` variable.
+- The names used by the Vercel Supabase integration also work: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- Paste the bare value only: `https://abcd1234.supabase.co`, with no quotes, brackets or trailing dot. Stray spaces, quotes and trailing slashes are trimmed automatically.
 
 ## 3. Run locally
 
@@ -97,7 +99,7 @@ Open http://localhost:3000.
 **Optional: fully local Supabase** (needs Docker):
 
 ```bash
-npx supabase start
+npx supabase@latest start
 ```
 
 This applies the migration and prints a local URL and keys for `.env.local`. Emails (OTP codes, reset links) appear in Mailpit at http://127.0.0.1:54324.
@@ -122,12 +124,13 @@ git push origin main
 
 ## 5. Deploy to Vercel
 
-1. In [vercel.com/new](https://vercel.com/new), import the GitHub repository. Next.js is detected automatically.
-2. Under **Settings → Environment Variables**, add the four variables above (for Production, Preview and Development). Set `NEXT_PUBLIC_SITE_URL` to the Vercel domain. Add them **before** the first deploy, or redeploy afterwards.
-3. Deploy.
-4. Back in Supabase **Auth → URL Configuration**, set the Site URL and redirect URL to the Vercel domain.
-5. Visit `/api/health` and make sure every check is ✓.
-
+1. In [vercel.com/new](https://vercel.com/new), import the GitHub repository. Next.js is detected automatically (`vercel.json` pins it).
+2. Add the two variables using **either** option:
+   - **Option A, easiest:** Vercel project → **Integrations** → *Browse Marketplace* → **Supabase** → connect your Supabase project. It adds the variables to every environment.
+   - **Option B, manual:** Vercel project → **Settings → Environment Variables** (the project-wide page, *not* the "Development" environment page). Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, tick **Production, Preview and Development**, then **Save**.
+3. **Redeploy:** Deployments → ⋯ on the latest deployment → **Redeploy**. `NEXT_PUBLIC_` values are built into the app, so a redeploy is required after adding or changing them.
+4. In Supabase **Auth → URL Configuration**, set the Site URL to your Vercel domain and add `https://<your-domain>/**` to the redirect URLs.
+5. Open `https://<your-domain>/api/health`. Every check should be ✓ (*Admin account* turns ✓ after step 7 of the Supabase setup).
 
 ### Troubleshooting a Vercel deployment
 
@@ -135,14 +138,15 @@ After deploying, open **`https://<your-site>/api/health`**. It checks every piec
 
 | What you see | Cause | Fix |
 |---|---|---|
-| Every page shows **"Deployment setup"** | Environment variables missing | Add the 4 variables in Vercel → Settings → Environment Variables, then **Redeploy** |
-| Still shows "Deployment setup" after adding them | `NEXT_PUBLIC_` values are built into the app | Deployments → ⋯ → **Redeploy** (adding variables alone doesn't update a build) |
-| Health: *"Tables not found"* | Schema SQL not run | Run `supabase/migrations/…_schema.sql` in the Supabase SQL editor |
-| Health: *"SUPABASE_SERVICE_ROLE_KEY was rejected"* | Wrong or mismatched key | Copy the **service_role / secret** key from the *same* project |
-| Health: *"Supabase reachable" failed* | Wrong URL or anon key | URL must be `https://<ref>.supabase.co` with nothing after it |
+| Every page shows **"Deployment setup"** | Environment variables missing | Add the 2 variables in Vercel → Settings → Environment Variables, then **Redeploy** |
+| Still "Deployment setup" after adding them | Not redeployed, or saved only for *Development* | Make sure **Production** is ticked on each variable, then Deployments → ⋯ → **Redeploy** |
+| Health: *"Database schema: Not installed"* | Schema SQL not run | Run `supabase/migrations/…_schema.sql` in the Supabase SQL editor |
+| Health: *"anon / publishable key was rejected"* | Key from another project, or mistyped | Copy the URL and key from the **same** project |
+| Health: *"…is a SECRET key"* | Secret key pasted in the public slot | Use the **publishable / anon** key |
 | Build log: *"No Output Directory named 'public'"* | Framework preset set to "Other" | Fixed by the included `vercel.json`; or set Framework Preset to **Next.js** |
 | Registration emails never arrive | Built-in mailer limit (~2–4/hour) | Add custom SMTP in Supabase → Auth → SMTP |
-| Email links point to `localhost` | `NEXT_PUBLIC_SITE_URL` wrong | Set it to your Vercel URL (the app also falls back to the Vercel domain automatically) and update Supabase → Auth → URL Configuration |
+| Email links point to `localhost` | Supabase Site URL still `localhost` | Supabase → Auth → URL Configuration → set Site URL to your Vercel URL |
+| "Verification link is invalid or has expired" | Link opened in another browser, or too old | Open it in the browser you registered in, or type the code instead |
 
 ---
 
@@ -152,7 +156,8 @@ After deploying, open **`https://<your-site>/api/health`**. It checks every piec
 - **Profiles:** the raw `profiles` table is readable only by its owner and admins. Everyone else reads through the `alumni_directory` view, which filters by approval and visibility and masks hidden fields. Users can update only whitelisted columns, and a trigger prevents changes to `status`, `email` and similar fields.
 - **Chat:** messages can be read only by conversation participants. Messages can be inserted only by a participant whose connection is still `accepted` and whose account is approved.
 - **Connections, notifications, admin actions** go through `SECURITY DEFINER` RPCs that check `auth.uid()` and `is_admin()` server-side. Users cannot create notifications or grant themselves roles.
-- **Rate limits** are stored in `auth_rate_limits`, which only the service role can access, on top of Supabase Auth's own limits.
+- **Rate limits** are stored in `auth_rate_limits`, which no client can read or write directly. Access goes only through `SECURITY DEFINER` functions that whitelist actions, and a counter can be cleared only by the signed-in owner of that email. This is on top of Supabase Auth's own limits.
+- **Times** (chat timestamps, "Today/Yesterday") are rendered in each viewer's own time zone after hydration, because the Vercel server runs in UTC.
 - **Known trade-offs:**
   - Online presence and typing indicators use public Realtime channels. They expose user IDs and "is typing" events, never message content.
   - The avatars bucket is public with random filenames. The privacy setting hides the URL from other users.
@@ -162,7 +167,10 @@ After deploying, open **`https://<your-site>/api/health`**. It checks every piec
 Tested end to end with Playwright against a local Supabase stack:
 
 - Domain rejection on the client and the server (Gmail, Yahoo, other universities, lookalike domains).
-- Registration with OTP from email, duplicate-registration block, and onboarding.
+- Registration with the OTP code **and** by clicking the email link, the duplicate-registration block, and onboarding.
+- Login rate limiting, and abuse of the public database functions (blocked).
+- Running with only the two public variables (no service key), with the integration's alternate variable names, and with variables missing (setup page + health report).
+- No hydration errors with browsers in Pakistan and other non-UTC time zones.
 - Pending-user lockout, admin approval and the approval notification.
 - Directory search and filters, and batch pages.
 - Chat request → accept → real-time messaging with "Seen" receipts.

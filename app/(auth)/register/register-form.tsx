@@ -68,7 +68,7 @@ export function RegisterForm() {
           <p className="text-xs font-medium text-destructive">Must end with @aror.edu.pk — Gmail, Yahoo and other domains are not accepted.</p>
         ) : (
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Info className="size-3.5" /> We&apos;ll send a 6-digit verification code to this address.
+            <Info className="size-3.5" /> We&apos;ll send a verification code to this address.
           </p>
         )}
       </div>

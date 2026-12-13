@@ -10,6 +10,8 @@ export const dynamic = "force-dynamic";
 export default function SetupPage() {
   if (isConfigured()) redirect("/");
   const invalid = invalidEnv();
+  const vercelEnv = process.env.VERCEL_ENV; // production | preview | development
+  const envLabel = vercelEnv ? vercelEnv[0].toUpperCase() + vercelEnv.slice(1) : null;
 
   return (
     <div className="flex min-h-dvh items-center justify-center p-4">
@@ -30,7 +32,15 @@ export default function SetupPage() {
           </p>
         </div>
 
-        <h2 className="mt-6 font-bold">Environment variables</h2>
+        {envLabel && (
+          <p className="mt-4 rounded-2xl border border-border/60 bg-muted/40 p-4 text-sm">
+            This deployment is running in the <strong>{envLabel}</strong> environment. On Vercel, the variables must be
+            ticked for <strong>{envLabel}</strong> — variables saved only for &ldquo;Development&rdquo; are not used by your
+            live site.
+          </p>
+        )}
+
+        <h2 className="mt-6 font-bold">Environment variables (only these two are required)</h2>
         <ul className="mt-3 divide-y divide-border/60 rounded-2xl border border-border/60">
           {REQUIRED_ENV.map((v) => {
             const ok = !!v.value?.trim();
@@ -57,8 +67,19 @@ export default function SetupPage() {
 
         <h2 className="mt-6 font-bold">How to fix it on Vercel</h2>
         <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-foreground/85">
-          <li>Open your project on Vercel → <strong>Settings → Environment Variables</strong>.</li>
-          <li>Add each missing variable for the <strong>Production</strong>, <strong>Preview</strong> and <strong>Development</strong> environments.</li>
+          <li>
+            Open your project on Vercel → <strong>Settings → Environment Variables</strong> (the project-wide page, not
+            the &ldquo;Development&rdquo; environment page).
+          </li>
+          <li>
+            Add <code>NEXT_PUBLIC_SUPABASE_URL</code> and <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>. Paste only the value
+            itself — for example <code>https://abcd1234.supabase.co</code> — with no brackets, quotes, spaces or trailing
+            dot.
+          </li>
+          <li>
+            Under <strong>Environments</strong> tick <strong>Production</strong>, <strong>Preview</strong> and{" "}
+            <strong>Development</strong>, then <strong>Save</strong>.
+          </li>
           <li>
             Go to <strong>Deployments</strong>, open the ⋯ menu on the latest deployment and choose <strong>Redeploy</strong>.
             Values starting with <code>NEXT_PUBLIC_</code> are built into the app, so adding them without redeploying has no effect.
@@ -67,6 +88,13 @@ export default function SetupPage() {
             Open <code>/api/health</code> on your site to confirm Supabase, the database schema and storage are all ready.
           </li>
         </ol>
+        <p className="mt-4 text-sm text-foreground/85">
+          <strong>Shortcut:</strong> in Vercel go to <strong>Integrations → Supabase</strong> (Marketplace) and connect your
+          Supabase project — it adds these variables to every environment automatically. Then redeploy.
+        </p>
+        <p className="mt-2 text-xs text-muted-foreground">
+          No secret / service_role key is needed. Never put a secret key in a <code>NEXT_PUBLIC_</code> variable.
+        </p>
         <a
           href="https://vercel.com/docs/projects/environment-variables"
           target="_blank"

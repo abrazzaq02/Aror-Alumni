@@ -12,6 +12,7 @@ import { RegisterSteps } from "@/components/register-steps";
 import { SubmitButton } from "@/components/submit-button";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { OTP_LENGTH } from "@/lib/validation";
 
 const RESEND_SECONDS = 60;
 
@@ -51,7 +52,7 @@ function OtpStep({ email, fullName, onVerified }: { email: string; fullName: str
   }, [cooldown]);
 
   function verify(value = code) {
-    if (value.length !== 6) return setError("Enter the 6-digit code from your email.");
+    if (value.length !== OTP_LENGTH) return setError(`Enter the ${OTP_LENGTH}-digit code from your email.`);
     setError(undefined);
     startVerify(async () => {
       const res = await verifyRegistrationOtp(email, value);
@@ -72,7 +73,8 @@ function OtpStep({ email, fullName, onVerified }: { email: string; fullName: str
           <MailCheck className="size-5" />
         </div>
         <p className="text-sm">
-          Code sent to <strong className="break-all">{email}</strong>. It expires in 10 minutes.
+          Code sent to <strong className="break-all">{email}</strong>. It expires in 10 minutes. If the email
+          contains a link instead, simply click it in this browser.
         </p>
       </div>
 
@@ -87,16 +89,17 @@ function OtpStep({ email, fullName, onVerified }: { email: string; fullName: str
           <Label>Verification code</Label>
           <OtpInput
             value={code}
+            length={OTP_LENGTH}
             disabled={verifying}
             invalid={!!error}
             onChange={(v) => {
               setCode(v);
-              if (v.length === 6) verify(v);
+              if (v.length === OTP_LENGTH) verify(v);
             }}
           />
         </div>
         <FormMessage error={error} />
-        <Button type="submit" size="lg" className="w-full" disabled={verifying || code.length !== 6}>
+        <Button type="submit" size="lg" className="w-full" disabled={verifying || code.length !== OTP_LENGTH}>
           {verifying ? <Loader2 className="animate-spin" /> : <ShieldCheck />} Verify email
         </Button>
       </form>
