@@ -4,12 +4,17 @@
  * accepts the names used by Supabase's newer dashboard / Vercel integration,
  * and trims whitespace accidentally pasted with the value.
  */
+import { SUPABASE_PUBLIC } from "../supabase.public";
+
 const clean = (v: string | undefined) => (v ?? "").trim().replace(/^["']|["']$/g, "") || undefined;
 
 export const env = {
-  supabaseUrl: clean(process.env.NEXT_PUBLIC_SUPABASE_URL)?.replace(/\/+$/, ""),
+  supabaseUrl: (clean(process.env.NEXT_PUBLIC_SUPABASE_URL) ?? clean(SUPABASE_PUBLIC.url))?.replace(/\/+$/, ""),
   // next.config.ts also maps SUPABASE_ANON_KEY / *_PUBLISHABLE_KEY onto this name
-  supabaseAnonKey: clean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) ?? clean(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
+  supabaseAnonKey:
+    clean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) ??
+    clean(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) ??
+    clean(SUPABASE_PUBLIC.anonKey),
 };
 
 function required(name: string, value: string | undefined) {

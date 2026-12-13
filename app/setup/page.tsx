@@ -89,6 +89,11 @@ export default function SetupPage() {
           </li>
         </ol>
         <p className="mt-4 text-sm text-foreground/85">
+          <strong>No access to environment variables?</strong> Open <code>supabase.public.ts</code> in your GitHub
+          repository, click the ✏️ edit button, paste the Project URL and the <em>publishable / anon</em> key between the
+          quotes, and commit. Vercel redeploys automatically.
+        </p>
+        <p className="mt-4 text-sm text-foreground/85">
           <strong>Shortcut:</strong> in Vercel go to <strong>Integrations → Supabase</strong> (Marketplace) and connect your
           Supabase project — it adds these variables to every environment automatically. Then redeploy.
         </p>
