@@ -8,7 +8,8 @@ import { OnlineAvatar } from "@/components/online-avatar";
 import { useRealtime } from "@/components/shell/realtime-provider";
 import { createClient } from "@/lib/supabase/client";
 import type { ConversationSummary } from "@/lib/types";
-import { chatTime, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { LocalTime } from "@/components/local-time";
 
 export function ConversationList({ initial }: { initial: ConversationSummary[] }) {
   const supabase = createClient();
@@ -81,7 +82,7 @@ export function ConversationList({ initial }: { initial: ConversationSummary[] }
                     <p className={cn("truncate text-sm", unread ? "font-bold" : "font-semibold")}>{c.other_full_name}</p>
                     <span className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
                       {mine && <CheckCheck className="size-3.5 text-brand-teal" />}
-                      {chatTime(c.last_message_at)}
+                      <LocalTime date={c.last_message_at} kind="chat" />
                     </span>
                   </div>
                   <div className="mt-0.5 flex items-center gap-2">

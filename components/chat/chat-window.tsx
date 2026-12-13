@@ -8,8 +8,9 @@ import { OnlineAvatar } from "@/components/online-avatar";
 import { useIsOnline, useRealtime } from "@/components/shell/realtime-provider";
 import { createClient } from "@/lib/supabase/client";
 import type { Message } from "@/lib/types";
-import { cn, dayLabel, timeAgo } from "@/lib/utils";
-import { format } from "date-fns";
+import { cn, dayLabel } from "@/lib/utils";
+import { useHydrated } from "@/lib/use-hydrated";
+import { LocalTime } from "@/components/local-time";
 
 const EMOJIS = ["😀", "😂", "😊", "😍", "👍", "🙏", "🎉", "🎓", "❤️", "🔥", "👋", "😅"];
 
@@ -33,6 +34,7 @@ export function ChatWindow({
   const supabase = createClient();
   const { refreshCounts } = useRealtime();
   const isOnline = useIsOnline(other.id);
+  const hydrated = useHydrated();
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [otherReadAt, setOtherReadAt] = useState(initialOtherReadAt);
   const [text, setText] = useState("");
@@ -199,7 +201,7 @@ export function ChatWindow({
           <div className="min-w-0 flex-1 text-center md:text-left">
             <p className="truncate font-semibold">{other.name}</p>
             <p className={cn("text-xs", isOnline ? "text-green-600" : "text-muted-foreground")}>
-              {otherTyping ? "typing…" : isOnline ? "Online" : other.lastSeen ? `Last seen ${timeAgo(other.lastSeen)}` : "Offline"}
+              {otherTyping ? "typing…" : isOnline ? "Online" : other.lastSeen ? <>Last seen <LocalTime date={other.lastSeen} /></> : "Offline"}
             </p>
           </div>
           <OnlineAvatar userId={other.id} name={other.name} src={other.avatar} className="size-10" />
@@ -235,7 +237,7 @@ export function ChatWindow({
         {messages.map((m, i) => {
           const mine = m.sender_id === me;
           const prev = messages[i - 1];
-          const newDay = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString();
+          const newDay = hydrated && (!prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString());
           const isLastMine = lastMine?.id === m.id;
           return (
             <Fragment key={m.id}>
@@ -255,7 +257,7 @@ export function ChatWindow({
                 >
                   {m.body}
                   <span className={cn("ml-2 inline-block translate-y-0.5 text-[10px]", mine ? "text-white/70" : "text-charcoal/50")}>
-                    {format(new Date(m.created_at), "HH:mm")}
+                    <LocalTime date={m.created_at} kind="clock" />
                   </span>
                 </div>
                 {mine && isLastMine && (

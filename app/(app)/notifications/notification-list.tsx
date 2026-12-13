@@ -9,7 +9,8 @@ import { deleteNotification, markAllNotificationsRead, markNotificationRead } fr
 import { useRealtime } from "@/components/shell/realtime-provider";
 import { Button } from "@/components/ui/button";
 import type { Notification } from "@/lib/types";
-import { cn, timeAgo } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { LocalTime } from "@/components/local-time";
 
 const ICONS: Record<string, { icon: typeof Bell; color: string }> = {
   connection_request: { icon: UserPlus, color: "#EC4899" },
@@ -67,7 +68,7 @@ export function NotificationList({ items }: { items: Notification[] }) {
               <div className="min-w-0 flex-1">
                 <p className={cn("text-sm", !n.read_at ? "font-bold" : "font-medium")}>{n.title}</p>
                 {n.body && <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{n.body}</p>}
-                <p className="mt-1 text-[11px] text-muted-foreground">{timeAgo(n.created_at)}</p>
+                <p className="mt-1 text-[11px] text-muted-foreground"><LocalTime date={n.created_at} /></p>
               </div>
             </>
           );

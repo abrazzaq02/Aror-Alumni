@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthHeader } from "@/components/auth-header";
 import { getAuthContext } from "@/lib/auth";
-import { isUniversityEmail } from "@/lib/validation";
+import { OTP_LENGTH, isUniversityEmail } from "@/lib/validation";
 import { VerifyFlow } from "./verify-flow";
 
 export const metadata: Metadata = { title: "Verify your email" };
@@ -31,7 +31,7 @@ export default async function VerifyOtpPage({
 
   return (
     <>
-      <AuthHeader title="Verify your university email" subtitle={`Enter the 6-digit code we sent to ${email}.`} />
+      <AuthHeader title="Verify your university email" subtitle={`Enter the ${OTP_LENGTH}-digit code we sent to ${email}.`} />
       <VerifyFlow email={email} fullName={sp.name ?? ""} initialStep="otp" />
     </>
   );

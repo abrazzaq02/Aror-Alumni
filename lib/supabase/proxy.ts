@@ -37,6 +37,21 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.rewrite(setupUrl);
   }
 
+  // Supabase falls back to the Site URL root when a redirect URL is not in its
+  // allow-list, e.g. "/?code=…". Forward such links to the confirm handler.
+  const { pathname, searchParams } = request.nextUrl;
+  if (pathname === "/" && (searchParams.has("code") || searchParams.has("token_hash"))) {
+    const confirmUrl = request.nextUrl.clone();
+    confirmUrl.pathname = "/auth/confirm";
+    return NextResponse.redirect(confirmUrl);
+  }
+  if (pathname === "/" && searchParams.has("error_code")) {
+    const failUrl = request.nextUrl.clone();
+    failUrl.pathname = "/register";
+    failUrl.search = "?error=link_expired";
+    return NextResponse.redirect(failUrl);
+  }
+
   const url = env.supabaseUrl!;
   const key = env.supabaseAnonKey!;
 

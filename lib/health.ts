@@ -9,7 +9,9 @@ export interface HealthCheck {
   detail: string;
 }
 
-/** Diagnoses a deployment. Never returns secret values. */
+const SCHEMA_FILE = "supabase/migrations/20261212000000_aror_alumni_schema.sql";
+
+/** Diagnoses a deployment using only the public key. Never returns secret values. */
 export async function runHealthChecks(): Promise<HealthCheck[]> {
   const checks: HealthCheck[] = [];
   const missing = missingEnv();
@@ -17,7 +19,11 @@ export async function runHealthChecks(): Promise<HealthCheck[]> {
   checks.push({
     name: "Environment variables",
     ok: missing.length === 0 && invalid.length === 0,
-    detail: missing.length ? `Missing: ${missing.join(", ")}` : invalid.length ? invalid.join("; ") : "All required variables are set",
+    detail: missing.length
+      ? `Missing: ${missing.join(", ")}${process.env.VERCEL_ENV ? ` (add them for the ${process.env.VERCEL_ENV} environment, then redeploy)` : ""}`
+      : invalid.length
+        ? invalid.join("; ")
+        : "All required variables are set",
   });
   if (missing.length || invalid.length) return checks;
 
@@ -27,59 +33,44 @@ export async function runHealthChecks(): Promise<HealthCheck[]> {
   try {
     const res = await fetch(`${url}/auth/v1/health`, { headers: { apikey: anon }, cache: "no-store", signal: AbortSignal.timeout(8000) });
     checks.push({
-      name: "Supabase reachable (anon key)",
+      name: "Supabase reachable",
       ok: res.ok,
-      detail: res.ok ? "Auth service responded" : `HTTP ${res.status} — check NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY`,
+      detail: res.ok
+        ? "Auth service responded"
+        : res.status === 401 || res.status === 403
+          ? "The anon / publishable key was rejected — copy it again from the same Supabase project as the URL"
+          : `HTTP ${res.status} — check NEXT_PUBLIC_SUPABASE_URL`,
     });
     if (!res.ok) return checks;
   } catch (e) {
-    checks.push({ name: "Supabase reachable (anon key)", ok: false, detail: `Cannot reach ${new URL(url).host}: ${e instanceof Error ? e.message : "network error"}` });
+    checks.push({ name: "Supabase reachable", ok: false, detail: `Cannot reach ${new URL(url).host}: ${e instanceof Error ? e.message : "network error"}` });
     return checks;
   }
 
-  const admin = createClient(url, env.serviceRoleKey!, { auth: { persistSession: false, autoRefreshToken: false } });
-
-  // A real (non-HEAD) query, so errors come back with a code and message.
-  const { data: batchRows, error: batchErr, status } = await admin.from("batches").select("id").limit(100);
-  const count = batchRows?.length ?? 0;
-  if (batchErr) {
-    const msg = batchErr.message ?? "";
-    const noSchema = batchErr.code === "42P01" || batchErr.code === "PGRST205" || status === 404 || /does not exist|schema cache|could not find/i.test(msg);
-    const badKey = status === 401 || status === 403 || /invalid api key|jwt|unauthorized|secret/i.test(msg);
+  const supabase = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error, status } = await supabase.rpc("app_health");
+  if (error || !data) {
+    const msg = error?.message ?? "";
+    const noSchema = error?.code === "PGRST202" || error?.code === "42883" || status === 404 || /could not find|does not exist|schema cache/i.test(msg);
     checks.push({
       name: "Database schema",
       ok: false,
-      detail: noSchema
-        ? "Tables not found — run supabase/migrations/20261212000000_aror_alumni_schema.sql in the Supabase SQL editor"
-        : badKey
-          ? "SUPABASE_SERVICE_ROLE_KEY was rejected — copy the service_role / secret key from the same project"
-          : msg || `HTTP ${status}`,
+      detail: noSchema ? `Not installed — run ${SCHEMA_FILE} in the Supabase SQL Editor` : msg || `HTTP ${status}`,
     });
     return checks;
   }
-  checks.push({ name: "Database schema", ok: true, detail: `Schema installed (${count} batches)` });
 
-  const { error: rlErr } = await admin.from("auth_rate_limits").select("id").limit(1);
-  checks.push({
-    name: "Service role key",
-    ok: !rlErr,
-    detail: rlErr ? `Service key cannot access server tables: ${rlErr.message}` : "Server-side key works",
-  });
-
-  const { data: bucket, error: bucketErr } = await admin.storage.getBucket("avatars");
+  const h = data as { batches: number; admins: number; avatars_bucket: boolean };
+  checks.push({ name: "Database schema", ok: true, detail: `Schema installed (${h.batches} batches)` });
   checks.push({
     name: "Avatar storage bucket",
-    ok: !!bucket && !bucketErr,
-    detail: bucket ? "Bucket 'avatars' exists" : "Bucket 'avatars' missing — re-run the schema SQL (storage section)",
+    ok: h.avatars_bucket,
+    detail: h.avatars_bucket ? "Bucket 'avatars' exists" : "Bucket 'avatars' missing — re-run the schema SQL (storage section)",
   });
-
-  const { data: adminRows } = await admin.from("admin_roles").select("id").limit(50);
-  const admins = adminRows?.length ?? 0;
   checks.push({
     name: "Admin account",
-    ok: admins > 0,
-    detail: admins > 0 ? `${admins} admin(s) configured` : "No admin yet — register, then run the 'first admin' SQL from the README",
+    ok: h.admins > 0,
+    detail: h.admins > 0 ? `${h.admins} admin(s) configured` : "No admin yet — register, then run the 'first admin' SQL from the README",
   });
-
   return checks;
 }

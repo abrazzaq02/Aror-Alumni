@@ -7,7 +7,11 @@ import { env } from "@/lib/env";
 export const REQUIRED_ENV = [
   { name: "NEXT_PUBLIC_SUPABASE_URL", value: env.supabaseUrl, where: "Supabase → Connect button (top bar) or Project Settings → Data API → Project URL" },
   { name: "NEXT_PUBLIC_SUPABASE_ANON_KEY", value: env.supabaseAnonKey, where: "Supabase → Project Settings → API Keys → Publishable key (or legacy anon key)" },
-  { name: "SUPABASE_SERVICE_ROLE_KEY", value: env.serviceRoleKey, where: "Supabase → Project Settings → API Keys → Secret key (or legacy service_role key)" },
+] as const;
+
+/** Optional: not needed to run the app; never expose it as NEXT_PUBLIC_. */
+export const OPTIONAL_ENV = [
+  { name: "NEXT_PUBLIC_SITE_URL", where: "Your public site URL, e.g. https://aror-alumni.vercel.app (auto-detected if omitted)" },
 ] as const;
 
 export function missingEnv() {
@@ -27,8 +31,7 @@ export function invalidEnv() {
     }
   }
   const anon = env.supabaseAnonKey;
-  const service = env.serviceRoleKey;
-  if (anon && service && anon === service) problems.push("NEXT_PUBLIC_SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are identical — the public key must be the anon/publishable key");
+  if (anon && /service_role/.test(decodeJwtRole(anon))) problems.push("NEXT_PUBLIC_SUPABASE_ANON_KEY is the service_role key — use the anon/publishable key here");
   if (anon?.startsWith("sb_secret_")) problems.push("NEXT_PUBLIC_SUPABASE_ANON_KEY is a SECRET key — use the anon/publishable key here");
   return problems;
 }
@@ -37,11 +40,13 @@ export function isConfigured() {
   return missingEnv().length === 0 && invalidEnv().length === 0;
 }
 
-/** Public site URL for email links, with Vercel fallbacks. */
-export function siteUrl() {
-  const explicit = process.env.NEXT_PUBLIC_SITE_URL;
-  if (explicit && !(process.env.VERCEL && explicit.includes("localhost"))) return explicit.replace(/\/$/, "");
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
-  return "http://localhost:3000";
+function decodeJwtRole(key: string) {
+  const part = key.split(".")[1];
+  if (!part) return "";
+  try {
+    const json = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/")));
+    return typeof json.role === "string" ? json.role : "";
+  } catch {
+    return "";
+  }
 }

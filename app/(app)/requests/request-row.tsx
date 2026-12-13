@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { cancelConnection, respondConnectionRequest } from "@/app/actions/connections";
 import { OnlineAvatar } from "@/components/online-avatar";
 import { Button } from "@/components/ui/button";
-import { timeAgo } from "@/lib/utils";
+import { LocalTime } from "@/components/local-time";
 
 export function RequestRow({
   requestId,
@@ -34,7 +34,7 @@ export function RequestRow({
           <p className="truncate font-semibold">{person.name}</p>
           {person.subtitle && <p className="truncate text-xs text-muted-foreground">{person.subtitle}</p>}
           {message && <p className="mt-1 line-clamp-2 rounded-lg bg-background px-2.5 py-1.5 text-sm italic">“{message}”</p>}
-          <p className="mt-1 text-[11px] text-muted-foreground">{timeAgo(createdAt)}</p>
+          <p className="mt-1 text-[11px] text-muted-foreground"><LocalTime date={createdAt} /></p>
         </div>
       </Link>
       <div className="flex gap-2">

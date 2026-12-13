@@ -1068,3 +1068,102 @@ insert into public.batches (name, slug, season, year, color, description) values
   ('Fall 2023',   'fall-2023',   'Fall',   2023, '#8B5CF6', 'Graduating class of Fall 2023.'),
   ('Fall 2024',   'fall-2024',   'Fall',   2024, '#3B82F6', 'Graduating class of Fall 2024.')
 on conflict (slug) do nothing;
+
+-- -----------------------------------------------------------------------------
+-- SERVER HELPERS CALLABLE WITH THE PUBLIC (ANON) KEY
+-- These let the app run with only NEXT_PUBLIC_SUPABASE_URL + the anon /
+-- publishable key; no service-role key is needed in the deployment.
+-- -----------------------------------------------------------------------------
+
+-- Rate limiting: read recent attempts (count + newest) inside a window.
+create or replace function public.rate_limit_status(p_action text, p_key text, p_window_sec int)
+returns table (attempts int, last_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select count(*)::int, max(created_at)
+  from public.auth_rate_limits
+  where action = p_action
+    and key = lower(left(p_key, 320))
+    and created_at >= now() - make_interval(secs => least(greatest(p_window_sec, 1), 86400));
+$$;
+
+-- Rate limiting: record one attempt (whitelisted actions only).
+create or replace function public.rate_limit_record(p_action text, p_key text)
+returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_action not in ('login','login-ip','otp','otp-ip','otp-verify','reset','reset-ip','change-password') then
+    raise exception 'unknown rate limit action';
+  end if;
+  insert into public.auth_rate_limits (action, key) values (p_action, lower(left(p_key, 320)));
+  if random() < 0.05 then
+    delete from public.auth_rate_limits where created_at < now() - interval '1 day';
+  end if;
+end;
+$$;
+
+-- Rate limiting: clear after success. Only the signed-in owner of the key
+-- (their own email) can clear it, so attackers cannot reset their counters.
+create or replace function public.rate_limit_clear(p_action text)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare v_email text;
+begin
+  if p_action not in ('login','otp-verify') then return; end if;
+  select lower(email) into v_email from auth.users where id = auth.uid();
+  if v_email is null then return; end if;
+  delete from public.auth_rate_limits where action = p_action and key = v_email;
+end;
+$$;
+
+-- Has this email already completed registration? (boolean only)
+create or replace function public.email_registered(p_email text)
+returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.profiles
+    where lower(email) = lower(trim(p_email)) and registration_completed
+  );
+$$;
+
+-- Finish registration for the signed-in user once the email is verified.
+-- (The app sets the password first; skipping that step gains nothing, since
+-- a verified user can always set one through "Forgot password".)
+create or replace function public.complete_registration(p_full_name text default null)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare v_ok boolean;
+begin
+  if auth.uid() is null then raise exception 'not authenticated'; end if;
+  select email_confirmed_at is not null into v_ok from auth.users where id = auth.uid();
+  if not coalesce(v_ok, false) then
+    raise exception 'email not verified';
+  end if;
+  update public.profiles
+     set registration_completed = true,
+         full_name = coalesce(nullif(left(trim(p_full_name), 120), ''), full_name)
+   where id = auth.uid();
+end;
+$$;
+
+-- Deployment health summary (no personal data).
+create or replace function public.app_health()
+returns jsonb
+language sql stable security definer set search_path = public, storage as $$
+  select jsonb_build_object(
+    'schema', true,
+    'batches', (select count(*) from public.batches),
+    'admins', (select count(*) from public.admin_roles),
+    'avatars_bucket', exists (select 1 from storage.buckets where id = 'avatars')
+  );
+$$;
+
+revoke execute on function public.rate_limit_status(text, text, int), public.rate_limit_record(text, text),
+  public.rate_limit_clear(text), public.email_registered(text), public.complete_registration(text),
+  public.app_health() from public, anon;
+grant execute on function public.rate_limit_status(text, text, int), public.rate_limit_record(text, text),
+  public.email_registered(text), public.app_health() to anon, authenticated;
+grant execute on function public.rate_limit_clear(text), public.complete_registration(text) to authenticated;
+revoke execute on function public.rate_limit_clear(text), public.complete_registration(text) from anon;
+
+-- Make PostgREST pick up the new functions immediately.
+notify pgrst, 'reload schema';
