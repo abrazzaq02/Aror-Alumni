@@ -128,6 +128,7 @@ git push origin main
 2. Add the two variables using **either** option:
    - **Option A, easiest:** Vercel project → **Integrations** → *Browse Marketplace* → **Supabase** → connect your Supabase project. It adds the variables to every environment.
    - **Option B, manual:** Vercel project → **Settings → Environment Variables** (the project-wide page, *not* the "Development" environment page). Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, tick **Production, Preview and Development**, then **Save**.
+   - **Option C, no environment variables at all:** on GitHub, open `supabase.public.ts`, click ✏️ **Edit**, put the Project URL in `url` and the **publishable / anon** key in `anonKey`, then **Commit changes**. Vercel redeploys automatically, so you can skip step 3. Both values are public by design (every visitor's browser receives them), so committing them is safe. **Never** put the secret / service_role key there.
 3. **Redeploy:** Deployments → ⋯ on the latest deployment → **Redeploy**. `NEXT_PUBLIC_` values are built into the app, so a redeploy is required after adding or changing them.
 4. In Supabase **Auth → URL Configuration**, set the Site URL to your Vercel domain and add `https://<your-domain>/**` to the redirect URLs.
 5. Open `https://<your-domain>/api/health`. Every check should be ✓ (*Admin account* turns ✓ after step 7 of the Supabase setup).
