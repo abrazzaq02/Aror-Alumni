@@ -61,5 +61,6 @@ export async function requireApproved() {
 export async function requireAdmin() {
   const ctx = await requireOnboarded();
   if (!ctx.role) redirect("/dashboard");
+  if (ctx.profile.status !== "approved") redirect("/pending");
   return ctx;
 }

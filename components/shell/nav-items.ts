@@ -4,7 +4,6 @@ import {
   LayoutDashboard,
   MessageCircle,
   Settings,
-  ShieldCheck,
   UserCircle2,
   UserPlus,
   Users,
@@ -20,5 +19,3 @@ export const NAV_ITEMS = [
   { href: "/notifications", label: "Notifications", icon: Bell, color: "#F97316", count: "notifications" },
   { href: "/settings", label: "Settings", icon: Settings, color: "#64748B" },
 ] as const;
-
-export const ADMIN_ITEM = { href: "/admin", label: "Admin Panel", icon: ShieldCheck, color: "#7A1F2B" } as const;

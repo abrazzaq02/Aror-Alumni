@@ -32,7 +32,7 @@ Full-stack alumni networking platform for Aror University of Art, Architecture, 
 app/
   (auth)/            login, register, verify-otp, forgot/reset password
   (app)/             authenticated shell (sidebar + top nav) and all member pages
-    admin/           admin panel (guarded in layout + RLS + RPC checks)
+  (admin)/admin/     admin panel, with its own layout (guarded in layout + RLS + RPC checks)
   actions/           server actions (auth, profile, connections, admin, …)
   auth/              /auth/confirm (email links), /auth/signout
   onboarding/        profile setup

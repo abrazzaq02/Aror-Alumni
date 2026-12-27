@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Manage users" };
 const FILTERS: { value: string; label: string }[] = [
   { value: "", label: "All" },
   { value: "pending", label: "Pending" },
-  { value: "approved", label: "Approved" },
+  { value: "approved", label: "Accepted" },
   { value: "suspended", label: "Suspended" },
   { value: "rejected", label: "Rejected" },
   { value: "incomplete", label: "Incomplete" },
@@ -36,7 +36,11 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
   else if (["pending", "approved", "suspended", "rejected"].includes(status)) req = req.eq("status", status).eq("onboarding_completed", true);
   if (q) req = req.or(`full_name.ilike.${likePattern(q).replace(/[,()]/g, "")},email.ilike.${likePattern(q).replace(/[,()]/g, "")}`);
 
-  const [{ data }, { data: roles }] = await Promise.all([req, supabase.from("admin_roles").select("user_id,role")]);
+  const [{ data, error }, { data: roles }] = await Promise.all([req, supabase.from("admin_roles").select("user_id,role")]);
+  if (error) {
+    console.error("Admin user list failed to load", error);
+    throw new Error("Could not load the list of users. Please try again.");
+  }
   const users = (data ?? []) as unknown as (Profile & { batches: { name: string } | null })[];
   const roleMap = new Map((roles ?? []).map((r) => [r.user_id as string, r.role as "admin" | "super_admin"]));
 

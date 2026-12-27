@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut } from "lucide-react";
+import { LogOut, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
-import { ADMIN_ITEM, NAV_ITEMS } from "./nav-items";
+import { NAV_ITEMS } from "./nav-items";
 import { useRealtime } from "./realtime-provider";
 
 export function SidebarNav({
@@ -20,8 +20,7 @@ export function SidebarNav({
   const pathname = usePathname();
   const { counts } = useRealtime();
   // Community pages stay hidden until an admin approves the account.
-  const visible = NAV_ITEMS.filter((item) => approved || !("approved" in item));
-  const items = isAdmin ? [...visible, ADMIN_ITEM] : visible;
+  const items = NAV_ITEMS.filter((item) => approved || !("approved" in item));
 
   return (
     <div className="flex h-full flex-col">
@@ -60,6 +59,15 @@ export function SidebarNav({
         })}
       </nav>
       <div className="p-3">
+        {isAdmin && (
+          <Link
+            href="/admin"
+            onClick={onNavigate}
+            className="mb-1 flex items-center gap-3 rounded-xl bg-primary px-3 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+          >
+            <ShieldCheck className="size-4.5" /> Open Admin Panel
+          </Link>
+        )}
         <form action="/auth/signout" method="post">
           <button className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-foreground/70 transition-colors hover:bg-destructive/8 hover:text-destructive cursor-pointer">
             <span className="grid size-8 place-items-center rounded-lg bg-destructive/10 text-destructive">
