@@ -58,8 +58,9 @@ export async function requireApproved() {
   return ctx;
 }
 
+/** Admin accounts do not need an alumni profile. */
 export async function requireAdmin() {
-  const ctx = await requireOnboarded();
+  const ctx = await requireUser();
   if (!ctx.role) redirect("/dashboard");
   if (ctx.profile.status !== "approved") redirect("/pending");
   return ctx;

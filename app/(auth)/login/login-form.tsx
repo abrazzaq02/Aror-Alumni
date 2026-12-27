@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { LogIn, Mail } from "lucide-react";
 import { loginAction } from "@/app/actions/auth";
 import { FormMessage } from "@/components/form-message";
@@ -10,23 +10,14 @@ import { SubmitButton } from "@/components/submit-button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { isUniversityEmail } from "@/lib/validation";
 
 export function LoginForm({ next }: { next?: string }) {
   const [state, action] = useActionState(loginAction, null);
-  const [email, setEmail] = useState("");
-  const [clientError, setClientError] = useState<string>();
 
   return (
     <form
       action={action}
       className="space-y-5"
-      onSubmit={(e) => {
-        if (!isUniversityEmail(email)) {
-          e.preventDefault();
-          setClientError("Only official @aror.edu.pk email addresses are allowed.");
-        } else setClientError(undefined);
-      }}
     >
       <input type="hidden" name="next" value={next ?? "/dashboard"} />
       <div className="space-y-2">
@@ -40,10 +31,7 @@ export function LoginForm({ next }: { next?: string }) {
             autoComplete="email"
             placeholder="f23ari02@aror.edu.pk"
             required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
             className="pl-10"
-            aria-invalid={!!clientError}
           />
         </div>
       </div>
@@ -61,7 +49,7 @@ export function LoginForm({ next }: { next?: string }) {
         </Link>
       </div>
 
-      <FormMessage error={clientError ?? (state?.ok === false ? state.error : undefined)} />
+      <FormMessage error={state?.ok === false ? state.error : undefined} />
 
       <SubmitButton className="w-full" size="lg" pendingText="Signing in…">
         <LogIn /> Login

@@ -10,7 +10,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     .eq("onboarding_completed", true);
 
   return (
-    <AdminShell email={profile.email} roleLabel={role === "super_admin" ? "Super admin" : "Admin"} pending={count ?? 0}>
+    <AdminShell
+      email={profile.email}
+      hasProfile={profile.onboarding_completed}
+      roleLabel={role === "super_admin" ? "Super admin" : "Admin"}
+      pending={count ?? 0}
+    >
       {children}
     </AdminShell>
   );

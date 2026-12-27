@@ -19,12 +19,12 @@ const COLUMNS =
 
 export default async function AdminOverview() {
   const { supabase, user, role } = await requireAdmin();
-  const people = () => supabase.from("profiles").select(COLUMNS).limit(8);
+  const people = () => supabase.from("profiles").select(COLUMNS, { count: "exact" }).limit(8);
   const [stats, settings, pending, unfinished, accepted, chatRequests] = await Promise.all([
     supabase.rpc("get_admin_stats"),
     supabase.from("app_settings").select("require_admin_approval").eq("id", 1).single(),
     people().eq("status", "pending").eq("onboarding_completed", true).order("created_at"),
-    people().eq("onboarding_completed", false).order("created_at", { ascending: false }),
+    people().eq("onboarding_completed", false).neq("id", user.id).order("created_at", { ascending: false }),
     people().eq("status", "approved").eq("onboarding_completed", true).order("created_at", { ascending: false }),
     supabase.from("connection_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
   ]);
@@ -37,15 +37,14 @@ export default async function AdminOverview() {
   }
 
   const s = (stats.data ?? {}) as Record<string, number>;
-  const registered = s.total_users ?? 0;
 
   return (
     <div className="space-y-8">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={Users} label="Registered" value={registered} color="#F59E0B" hint="Everyone who created an account" />
+        <StatCard icon={Users} label="Registered" value={s.total_users ?? 0} color="#F59E0B" hint="Everyone who created an account" />
         <StatCard icon={Hourglass} label="Waiting for approval" value={s.pending ?? 0} color="#F97316" />
         <StatCard icon={UserCheck} label="Accepted" value={s.approved ?? 0} color="#0D9488" />
-        <StatCard icon={UserPen} label="Profile not finished" value={registered - (s.onboarded ?? 0)} color="#8B5CF6" />
+        <StatCard icon={UserPen} label="Profile not finished" value={unfinished.count ?? 0} color="#8B5CF6" />
         <StatCard icon={Ban} label="Rejected or suspended" value={(s.rejected ?? 0) + (s.suspended ?? 0)} color="#DC2626" />
         <StatCard icon={MessageCircle} label="Chat requests waiting" value={chatRequests.count ?? 0} color="#3B82F6" />
         <StatCard icon={Handshake} label="Chat requests accepted" value={s.connections ?? 0} color="#22C55E" />

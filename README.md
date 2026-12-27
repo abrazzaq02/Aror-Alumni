@@ -153,6 +153,7 @@ After deploying, open **`https://<your-site>/api/health`**. It checks every piec
 
 ## Security model (summary)
 
+- **Admin-only logins** on another domain need a row in `email_exceptions` (added in the SQL editor) and an admin role; other outside addresses are refused.
 - **Domain lock:** the `enforce_university_email` trigger rejects any `auth.users` row whose email does not end in `@aror.edu.pk`, even for direct API calls with the anon key.
 - **Profiles:** the raw `profiles` table is readable only by its owner and admins. Everyone else reads through the `alumni_directory` view, which shows approved graduates only. Users can update only whitelisted columns, and a trigger prevents changes to `status`, `email` and similar fields.
 - **Chat:** messages can be read only by conversation participants. Messages can be inserted only by a participant whose connection is still `accepted` and whose account is approved.

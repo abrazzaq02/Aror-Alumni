@@ -7,6 +7,7 @@ import { siteUrl } from "@/lib/site-url";
 import { REMEMBER_COOKIE } from "@/lib/supabase/cookies";
 import { checkRateLimit, clearAttempts, clientIp, recordAttempt } from "@/lib/rate-limit";
 import {
+  accountEmail,
   firstError,
   fullNameSchema,
   isUniversityEmail,
@@ -60,8 +61,10 @@ export async function loginAction(_prev: ActionResult | null, formData: FormData
     return { ok: false, error: "Invalid email or password." };
   }
 
-  // Defence in depth: never allow a non-university account in, even if one exists.
-  if (!isUniversityEmail(data.user.email ?? "")) {
+  const { data: admin } = await supabase.from("admin_roles").select("role").eq("user_id", data.user.id).maybeSingle();
+
+  // Defence in depth: only admins may sign in with a non-university address.
+  if (!admin && !isUniversityEmail(data.user.email ?? "")) {
     await supabase.auth.signOut();
     return { ok: false, error: "Only @aror.edu.pk accounts can sign in." };
   }
@@ -69,11 +72,7 @@ export async function loginAction(_prev: ActionResult | null, formData: FormData
   await clearAttempts("login", supabase);
 
   // Admins start in the admin panel, everyone else on the dashboard.
-  if (next === "/dashboard") {
-    const { data: admin } = await supabase.from("admin_roles").select("role").eq("user_id", data.user.id).maybeSingle();
-    if (admin) redirect("/admin");
-  }
-  redirect(next);
+  redirect(admin && next === "/dashboard" ? "/admin" : next);
 }
 
 /* ----------------------------------------------------------- REGISTRATION */
@@ -216,7 +215,7 @@ export async function requestPasswordReset(
   _prev: ActionResult | null,
   formData: FormData,
 ): Promise<ActionResult> {
-  const parsed = universityEmail.safeParse(formData.get("email"));
+  const parsed = accountEmail.safeParse(formData.get("email"));
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
   const email = parsed.data;
   const ip = await clientIp();

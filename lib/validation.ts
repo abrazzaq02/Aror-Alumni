@@ -20,6 +20,9 @@ export const universityEmail = z
   .email("Enter a valid email address")
   .refine((v) => EMAIL_RE.test(v), `Only official @${UNIVERSITY_DOMAIN} email addresses are allowed`);
 
+/** Any address, for signing in: admin accounts may use another domain. */
+export const accountEmail = z.string().trim().toLowerCase().max(120, "Email is too long").email("Enter a valid email address");
+
 export const passwordSchema = z
   .string()
   .min(8, "Password must be at least 8 characters")
@@ -40,7 +43,7 @@ export const OTP_LENGTH = Math.min(10, Math.max(6, Number(process.env.NEXT_PUBLI
 export const otpSchema = z.string().trim().regex(/^\d{6,10}$/, `Enter the ${OTP_LENGTH}-digit code`);
 
 export const loginSchema = z.object({
-  email: universityEmail,
+  email: accountEmail,
   password: z.string().min(1, "Password is required").max(72),
 });
 

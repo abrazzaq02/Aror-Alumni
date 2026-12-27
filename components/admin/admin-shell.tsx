@@ -21,9 +21,11 @@ export function AdminShell({
   email,
   roleLabel,
   pending,
+  hasProfile,
   children,
 }: {
   email: string;
+  hasProfile: boolean;
   roleLabel: string;
   pending: number;
   children: React.ReactNode;
@@ -33,7 +35,7 @@ export function AdminShell({
   return (
     <div className="flex min-h-dvh">
       <aside className="sticky top-0 hidden h-dvh w-68 shrink-0 bg-[#3d0f18] lg:block">
-        <AdminNav pending={pending} />
+        <AdminNav pending={pending} hasProfile={hasProfile} />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border/60 bg-background/85 px-4 backdrop-blur-md sm:px-6">
@@ -64,7 +66,7 @@ export function AdminShell({
             >
               <X className="size-5" />
             </button>
-            <AdminNav pending={pending} onNavigate={() => setOpen(false)} />
+            <AdminNav pending={pending} hasProfile={hasProfile} onNavigate={() => setOpen(false)} />
           </aside>
         </div>
       )}
@@ -72,7 +74,7 @@ export function AdminShell({
   );
 }
 
-function AdminNav({ pending, onNavigate }: { pending: number; onNavigate?: () => void }) {
+function AdminNav({ pending, hasProfile, onNavigate }: { pending: number; hasProfile: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
   const status = useSearchParams().get("status");
   // Other status filters (e.g. suspended) belong to "All registered".
@@ -107,9 +109,11 @@ function AdminNav({ pending, onNavigate }: { pending: number; onNavigate?: () =>
         ))}
       </nav>
       <div className="space-y-1 border-t border-white/15 pt-3">
-        <Link href="/dashboard" onClick={onNavigate} className={cn(link, "text-white/80 hover:bg-white/10 hover:text-white")}>
-          <ArrowLeftRight className="size-4.5" /> Open alumni panel
-        </Link>
+        {hasProfile && (
+          <Link href="/dashboard" onClick={onNavigate} className={cn(link, "text-white/80 hover:bg-white/10 hover:text-white")}>
+            <ArrowLeftRight className="size-4.5" /> Open alumni panel
+          </Link>
+        )}
         <form action="/auth/signout" method="post">
           <button className={cn(link, "cursor-pointer text-white/80 hover:bg-white/10 hover:text-white")}>
             <LogOut className="size-4.5" /> Logout

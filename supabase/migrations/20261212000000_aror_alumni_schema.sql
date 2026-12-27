@@ -83,7 +83,7 @@ create index if not exists batches_year_idx on public.batches (year desc);
 -- Alumni profiles (1:1 with auth.users)
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
-  email text not null unique check (public.is_university_email(email)),
+  email text not null unique, -- restricted by the enforce_university_email trigger on auth.users
   full_name text not null default '' check (char_length(full_name) <= 100),
   avatar_url text check (char_length(avatar_url) <= 500),
   batch_id uuid references public.batches (id) on delete set null,
@@ -125,6 +125,15 @@ create table if not exists public.user_privacy (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Addresses outside @aror.edu.pk that may have an account, for admin-only logins.
+-- No client can read or write this list; add rows in the SQL editor.
+create table if not exists public.email_exceptions (
+  email text primary key check (email = lower(trim(email))),
+  created_at timestamptz not null default now()
+);
+alter table public.email_exceptions enable row level security;
+revoke all on public.email_exceptions from anon, authenticated;
 
 -- Admin roles
 create table if not exists public.admin_roles (
@@ -357,7 +366,8 @@ security definer
 set search_path = public
 as $$
 begin
-  if not public.is_university_email(new.email) then
+  if not public.is_university_email(new.email)
+     and not exists (select 1 from public.email_exceptions where email = lower(trim(new.email))) then
     raise exception 'Only @aror.edu.pk university email addresses can register.'
       using errcode = 'check_violation';
   end if;
