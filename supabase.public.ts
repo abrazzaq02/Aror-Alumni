@@ -13,6 +13,6 @@
  * Environment variables, when set, take priority over these values.
  */
 export const SUPABASE_PUBLIC = {
-  url: "",
-  anonKey: "",
+  url: "https://dcabbhbzuuqxybmqttby.supabase.co",
+  anonKey: "sb_publishable_38OlYf7ZjjBBsEILwX1ulQ_lCv4KRDF",
 };
