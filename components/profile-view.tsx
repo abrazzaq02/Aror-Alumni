@@ -133,7 +133,7 @@ export function ProfileView({
           <InfoCard icon={Briefcase} color="#0D9488" title="Work">
             <dl className="space-y-4">
               <Item icon={Briefcase} color="#0D9488" label="Current Job" value={data.current_job} />
-              <Item icon={Building2} color="#3B82F6" label="Company" value={data.company} hiddenLabel="Hidden by privacy settings" />
+              <Item icon={Building2} color="#3B82F6" label="Company" value={data.company} />
               <Item icon={MapPin} color="#F59E0B" label="City" value={data.city} />
             </dl>
           </InfoCard>
@@ -164,7 +164,7 @@ export function ProfileView({
                 )}
               </ul>
             ) : (
-              <p className="text-sm text-muted-foreground">Contact details are private.</p>
+              <p className="text-sm text-muted-foreground">No contact details added.</p>
             )}
           </InfoCard>
           {footer}
@@ -203,20 +203,18 @@ function Item({
   color,
   label,
   value,
-  hiddenLabel,
 }: {
   icon: typeof Mail;
   color: string;
   label: string;
   value?: string | null;
-  hiddenLabel?: string;
 }) {
   return (
     <div className="flex gap-3">
       <Icon className="mt-0.5 size-4 shrink-0" style={{ color }} />
       <div>
         <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
-        <dd className="text-sm font-semibold">{value || <span className="font-normal text-muted-foreground">{hiddenLabel && !value ? "—" : "—"}</span>}</dd>
+        <dd className="text-sm font-semibold">{value || <span className="font-normal text-muted-foreground">—</span>}</dd>
       </div>
     </div>
   );

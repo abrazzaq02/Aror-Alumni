@@ -123,14 +123,6 @@ export const profileSchema = z.object({
     .refine((v) => !v || /^[+\d][\d\s\-()]{6,28}$/.test(v), { message: "Enter a valid phone number" }),
 });
 
-export const privacySchema = z.object({
-  show_avatar: z.boolean(),
-  show_contact: z.boolean(),
-  show_workplace: z.boolean(),
-  show_linkedin: z.boolean(),
-  profile_visibility: z.enum(["everyone", "batch", "connections"]),
-});
-
 export const batchSchema = z.object({
   season: z.enum(["Spring", "Fall", "Summer", "Winter"]),
   year: z.coerce.number().int().min(1990).max(2100),

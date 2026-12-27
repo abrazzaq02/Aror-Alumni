@@ -103,6 +103,7 @@ create table if not exists public.profiles (
   registration_completed boolean not null default false,
   onboarding_completed boolean not null default false,
   last_seen_at timestamptz,
+  last_request_on date, -- day (Pakistan time) of the last chat request sent
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -266,6 +267,8 @@ as $$
   select exists (select 1 from public.admin_roles where user_id = p_user and role = 'super_admin');
 $$;
 
+-- Community access: approved by an admin AND graduated. Students can register
+-- and be approved, but wait until their graduation year. Admins are exempt.
 create or replace function public.is_approved(p_user uuid default auth.uid())
 returns boolean
 language sql
@@ -274,8 +277,12 @@ security definer
 set search_path = public
 as $$
   select exists (
-    select 1 from public.profiles
-    where id = p_user and status = 'approved' and onboarding_completed
+    select 1 from public.profiles p
+    where p.id = p_user and p.status = 'approved' and p.onboarding_completed
+      and (
+        p.graduation_year <= extract(year from now() at time zone 'Asia/Karachi')
+        or exists (select 1 from public.admin_roles a where a.user_id = p.id)
+      )
   );
 $$;
 
@@ -415,6 +422,13 @@ begin
     new.created_at := old.created_at;
     -- onboarding can be completed once, never reverted by the user
     new.onboarding_completed := old.onboarding_completed or new.onboarding_completed;
+    -- the graduation year decides access, so changing it needs a new approval
+    if old.status = 'approved' and old.onboarding_completed
+       and new.graduation_year is distinct from old.graduation_year
+       and not public.is_admin()
+       and (select require_admin_approval from public.app_settings where id = 1) then
+      new.status := 'pending';
+    end if;
   end if;
   return new;
 end;
@@ -454,19 +468,19 @@ create trigger on_message_created
   for each row execute function public.handle_new_message();
 
 -- -----------------------------------------------------------------------------
--- PRIVACY-AWARE DIRECTORY VIEW
+-- ALUMNI DIRECTORY VIEW
 -- -----------------------------------------------------------------------------
 -- Other users' profiles are only ever read through this view. It runs with the
--- owner's rights (so it can read profiles), but filters rows with auth.uid()
--- and masks columns according to each user's privacy settings.
-drop view if exists public.alumni_directory;
-create view public.alumni_directory
+-- owner's rights (so it can read profiles) and filters rows with auth.uid().
+-- Members with community access see every other member's full profile,
+-- including contact details. public.user_privacy is no longer used.
+create or replace view public.alumni_directory
 with (security_barrier = true)
 as
 select
   p.id,
   p.full_name,
-  case when p.id = auth.uid() or public.is_admin() or pr.show_avatar then p.avatar_url end as avatar_url,
+  p.avatar_url,
   p.batch_id,
   b.name as batch_name,
   b.slug as batch_slug,
@@ -475,39 +489,25 @@ select
   p.department,
   p.graduation_year,
   p.current_job,
-  case when p.id = auth.uid() or public.is_admin() or pr.show_workplace then p.company end as company,
+  p.company,
   p.city,
-  case when p.id = auth.uid() or public.is_admin() or pr.show_linkedin then p.linkedin_url end as linkedin_url,
+  p.linkedin_url,
   p.bio,
   p.skills,
-  case when p.id = auth.uid() or public.is_admin() or pr.show_contact then p.email end as email,
-  case when p.id = auth.uid() or public.is_admin() or pr.show_contact then p.contact_email end as contact_email,
-  case when p.id = auth.uid() or public.is_admin() or pr.show_contact then p.contact_phone end as contact_phone,
-  pr.profile_visibility,
+  p.email,
+  p.contact_email,
+  p.contact_phone,
+  'everyone'::public.profile_visibility as profile_visibility, -- no longer configurable
   p.status,
   p.last_seen_at,
   p.created_at
 from public.profiles p
-join public.user_privacy pr on pr.user_id = p.id
 left join public.batches b on b.id = p.batch_id
 where p.onboarding_completed
   and (
     p.id = auth.uid()
     or public.is_admin()
-    or (
-      public.is_approved()
-      and p.status = 'approved'
-      and (
-        pr.profile_visibility = 'everyone'
-        or (pr.profile_visibility = 'batch' and p.batch_id is not null and p.batch_id = public.my_batch_id())
-        or exists (
-          select 1 from public.connection_requests cr
-          where cr.status in ('pending', 'accepted')
-            and ((cr.sender_id = p.id and cr.receiver_id = auth.uid())
-              or (cr.receiver_id = p.id and cr.sender_id = auth.uid()))
-        )
-      )
-    )
+    or (public.is_approved() and public.is_approved(p.id))
   );
 
 -- -----------------------------------------------------------------------------
@@ -526,7 +526,7 @@ begin
   if v_uid is null then raise exception 'Not authenticated'; end if;
   return json_build_object(
     'total_alumni', (select count(*) from public.profiles where onboarding_completed),
-    'verified_alumni', (select count(*) from public.profiles where onboarding_completed and status = 'approved'),
+    'verified_alumni', (select count(*) from public.profiles where public.is_approved(id)),
     'batches', (select count(*) from public.batches where is_active),
     'pending_requests', (select count(*) from public.connection_requests where receiver_id = v_uid and status = 'pending'),
     'connections', (select count(*) from public.connection_requests
@@ -547,7 +547,7 @@ set search_path = public
 as $$
   select b.id, b.name, b.slug, b.season, b.year, b.color, b.description, b.is_active,
          (select count(*) from public.profiles p
-           where p.batch_id = b.id and p.status = 'approved' and p.onboarding_completed) as member_count
+           where p.batch_id = b.id and public.is_approved(p.id)) as member_count
   from public.batches b
   where auth.uid() is not null and (b.is_active or public.is_admin())
   order by b.year desc, case b.season when 'Fall' then 1 when 'Summer' then 2 when 'Spring' then 3 else 4 end;
@@ -599,7 +599,7 @@ begin
   if p_message is not null and char_length(p_message) > 300 then
     raise exception 'Message is too long (max 300 characters)';
   end if;
-  -- receiver must be visible to the sender (respects privacy settings)
+  -- receiver must be visible to the sender
   if not exists (select 1 from public.alumni_directory where id = p_receiver) then
     raise exception 'This alumni profile is not available';
   end if;
@@ -620,7 +620,18 @@ begin
           and v_existing.responded_at > now() - interval '30 days' then
       raise exception 'Your previous request was declined. You can try again after 30 days.';
     end if;
+  end if;
 
+  -- One chat request per day (Pakistan time). A single UPDATE, so two requests
+  -- sent at the same moment cannot both pass.
+  update public.profiles set last_request_on = (now() at time zone 'Asia/Karachi')::date
+   where id = v_uid
+     and last_request_on is distinct from (now() at time zone 'Asia/Karachi')::date;
+  if not found then
+    raise exception 'You can send only one chat request per day. Please try again tomorrow.';
+  end if;
+
+  if v_existing.id is not null then
     update public.connection_requests
        set sender_id = v_uid, receiver_id = p_receiver, status = 'pending',
            message = nullif(trim(p_message), ''), responded_at = null, created_at = now()

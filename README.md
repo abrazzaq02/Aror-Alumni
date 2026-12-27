@@ -17,14 +17,14 @@ Full-stack alumni networking platform for Aror University of Art, Architecture, 
 | **Profiles** | Onboarding wizard, avatar upload (Supabase Storage), edit profile, public profile pages. |
 | **Directory** | Search by name, batch, department, graduation year, profession and city, with pagination. |
 | **Batches** | Spring 2022, Fall 2022, Fall 2023 and Fall 2024 come seeded. Admins can add more (Spring 2025, Fall 2025, …). |
-| **Connections & chat** | Request → accept/reject → private 1:1 chat. Real-time delivery, typing indicator, online presence, unread counts, "Seen/Delivered", message history. |
-| **Privacy** | Show/hide photo, workplace, LinkedIn and contact details. Visibility can be set to everyone, batch only or connections only. These rules are enforced in the database view `alumni_directory`. |
+| **Connections & chat** | Request (one per day) → accept/reject → private 1:1 chat. Real-time delivery, typing indicator, online presence, unread counts, "Seen/Delivered", message history. |
+| **Community access** | Members must be approved by an admin and have reached their graduation year (admins are exempt). Members see each other's full profiles, including contact details. Enforced in the database by `is_approved()` and the `alumni_directory` view. |
 | **Notifications** | Real-time toasts plus a notifications page for requests, acceptances and account approvals. |
 | **Admin panel** | Platform stats; approve, reject, suspend or reactivate users; grant admin roles (super admin only); manage batches; handle reports; switch the approval requirement on or off. |
 
 ## Pages
 
-`/` landing · `/login` · `/register` · `/verify-otp` · `/forgot-password` · `/reset-password` · `/onboarding` (profile setup) · `/dashboard` · `/profile` · `/profile/edit` · `/alumni` (directory) · `/alumni/[id]` · `/batches` · `/batches/[slug]` · `/messages` · `/messages/[id]` · `/requests` · `/notifications` · `/settings` (privacy and password) · `/pending` · `/admin` · `/admin/users` · `/admin/batches` · `/admin/reports`
+`/` landing · `/login` · `/register` · `/verify-otp` · `/forgot-password` · `/reset-password` · `/onboarding` (profile setup) · `/dashboard` · `/profile` · `/profile/edit` · `/alumni` (directory) · `/alumni/[id]` · `/batches` · `/batches/[slug]` · `/messages` · `/messages/[id]` · `/requests` · `/notifications` · `/settings` (password) · `/pending` · `/admin` · `/admin/users` · `/admin/batches` · `/admin/reports`
 
 ## Project structure
 
@@ -154,14 +154,14 @@ After deploying, open **`https://<your-site>/api/health`**. It checks every piec
 ## Security model (summary)
 
 - **Domain lock:** the `enforce_university_email` trigger rejects any `auth.users` row whose email does not end in `@aror.edu.pk`, even for direct API calls with the anon key.
-- **Profiles:** the raw `profiles` table is readable only by its owner and admins. Everyone else reads through the `alumni_directory` view, which filters by approval and visibility and masks hidden fields. Users can update only whitelisted columns, and a trigger prevents changes to `status`, `email` and similar fields.
+- **Profiles:** the raw `profiles` table is readable only by its owner and admins. Everyone else reads through the `alumni_directory` view, which shows approved graduates only. Users can update only whitelisted columns, and a trigger prevents changes to `status`, `email` and similar fields.
 - **Chat:** messages can be read only by conversation participants. Messages can be inserted only by a participant whose connection is still `accepted` and whose account is approved.
 - **Connections, notifications, admin actions** go through `SECURITY DEFINER` RPCs that check `auth.uid()` and `is_admin()` server-side. Users cannot create notifications or grant themselves roles.
 - **Rate limits** are stored in `auth_rate_limits`, which no client can read or write directly. Access goes only through `SECURITY DEFINER` functions that whitelist actions, and a counter can be cleared only by the signed-in owner of that email. This is on top of Supabase Auth's own limits.
 - **Times** (chat timestamps, "Today/Yesterday") are rendered in each viewer's own time zone after hydration, because the Vercel server runs in UTC.
 - **Known trade-offs:**
   - Online presence and typing indicators use public Realtime channels. They expose user IDs and "is typing" events, never message content.
-  - The avatars bucket is public with random filenames. The privacy setting hides the URL from other users.
+  - The avatars bucket is public with random filenames.
 
 ## Tested flows
 
@@ -175,7 +175,7 @@ Tested end to end with Playwright against a local Supabase stack:
 - Pending-user lockout, admin approval and the approval notification.
 - Directory search and filters, and batch pages.
 - Chat request → accept → real-time messaging with "Seen" receipts.
-- Privacy masking, avatar upload, profile edit, logout and route protection.
+- Avatar upload, profile edit, logout and route protection.
 - Password reset via email link, and suspension lockout.
 
 A REST-level RLS test confirmed that each of the following is blocked:

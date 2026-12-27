@@ -67,6 +67,12 @@ export async function loginAction(_prev: ActionResult | null, formData: FormData
   }
 
   await clearAttempts("login", supabase);
+
+  // Admins start in the admin panel, everyone else on the dashboard.
+  if (next === "/dashboard") {
+    const { data: admin } = await supabase.from("admin_roles").select("role").eq("user_id", data.user.id).maybeSingle();
+    if (admin) redirect("/admin");
+  }
   redirect(next);
 }
 

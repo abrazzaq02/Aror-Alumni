@@ -145,7 +145,7 @@ export function ConnectionButton({
           <DialogHeader>
             <DialogTitle>Send a chat request to {otherName}</DialogTitle>
             <DialogDescription>
-              They&apos;ll be notified and can accept or decline. Once accepted, you can message each other privately.
+              They&apos;ll be notified and can accept or decline. Once accepted, you can message each other privately. You can send one chat request per day.
             </DialogDescription>
           </DialogHeader>
           <Textarea

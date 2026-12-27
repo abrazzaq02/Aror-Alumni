@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Lock, Pencil, ShieldCheck } from "lucide-react";
+import { Pencil, Settings, ShieldCheck } from "lucide-react";
 import { ProfileView } from "@/components/profile-view";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -46,7 +46,7 @@ export default async function MyProfilePage() {
           </Button>
           <Button asChild variant="outline">
             <Link href="/settings">
-              <Lock /> Privacy
+              <Settings /> Settings
             </Link>
           </Button>
         </>

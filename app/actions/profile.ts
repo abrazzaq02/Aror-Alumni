@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { fieldErrors, firstError, privacySchema, profileSchema } from "@/lib/validation";
+import { fieldErrors, firstError, profileSchema } from "@/lib/validation";
 import type { ActionResult } from "@/lib/types";
 import { env } from "@/lib/env";
 import { degreeFor } from "@/lib/constants";
@@ -98,19 +98,6 @@ export async function updateAvatarAction(avatarUrl: string | null): Promise<Acti
 
   revalidatePath("/", "layout");
   return { ok: true, message: avatarUrl ? "Profile picture updated." : "Profile picture removed." };
-}
-
-export async function savePrivacyAction(input: unknown): Promise<ActionResult> {
-  const { supabase, user } = await currentUser();
-  if (!user) return { ok: false, error: "Please sign in again." };
-
-  const parsed = privacySchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
-
-  const { error } = await supabase.from("user_privacy").update(parsed.data).eq("user_id", user.id);
-  if (error) return { ok: false, error: error.message };
-  revalidatePath("/", "layout");
-  return { ok: true, message: "Privacy settings saved." };
 }
 
 export async function touchLastSeenAction() {

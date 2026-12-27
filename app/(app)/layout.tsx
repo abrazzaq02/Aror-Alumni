@@ -3,19 +3,20 @@ import { redirect } from "next/navigation";
 import { RealtimeProvider } from "@/components/shell/realtime-provider";
 import { SidebarNav } from "@/components/shell/sidebar";
 import { Topbar } from "@/components/shell/topbar";
+import { hasCommunityAccess } from "@/lib/access";
 import { requireOnboarded } from "@/lib/auth";
 
-// Pages a not-yet-approved user can still open.
+// Pages a user waiting for approval or graduation can still open.
 const PENDING_ALLOWED = ["/dashboard", "/profile", "/settings", "/notifications", "/pending"];
 const BLOCKED_ALLOWED = ["/pending"];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user, profile, role } = await requireOnboarded();
   const path = (await headers()).get("x-pathname") ?? "/dashboard";
-  const approved = profile.status === "approved";
+  const approved = hasCommunityAccess(profile, !!role);
 
   if (!approved) {
-    const allowed = profile.status === "pending" ? PENDING_ALLOWED : BLOCKED_ALLOWED;
+    const allowed = profile.status === "pending" || profile.status === "approved" ? PENDING_ALLOWED : BLOCKED_ALLOWED;
     if (!allowed.some((p) => path === p || path.startsWith(`${p}/`))) redirect("/pending");
   }
 

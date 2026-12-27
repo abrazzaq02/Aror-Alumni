@@ -16,6 +16,7 @@ import { EmptyState } from "@/components/empty-state";
 import { OnlineAvatar } from "@/components/online-avatar";
 import { StatCard } from "@/components/stat-card";
 import { Button } from "@/components/ui/button";
+import { hasCommunityAccess } from "@/lib/access";
 import { requireOnboarded } from "@/lib/auth";
 import { getConnectionMap } from "@/lib/connections";
 import type { DirectoryProfile } from "@/lib/types";
@@ -25,8 +26,9 @@ import { DashboardToasts } from "./dashboard-toasts";
 export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function DashboardPage() {
-  const { supabase, user, profile } = await requireOnboarded();
-  const approved = profile.status === "approved";
+  const { supabase, user, profile, role } = await requireOnboarded();
+  const approved = hasCommunityAccess(profile, !!role);
+  const waitingToGraduate = profile.status === "approved" && !approved;
   const firstName = profile.full_name.split(" ")[0] || "there";
 
   if (!approved) {
@@ -39,10 +41,11 @@ export default async function DashboardPage() {
             <Hourglass className="size-7" />
           </div>
           <div className="flex-1">
-            <h2 className="text-lg font-bold">Your alumni status is awaiting approval</h2>
+            <h2 className="text-lg font-bold">{waitingToGraduate ? `The community opens for you in ${profile.graduation_year}` : "Your alumni status is awaiting approval"}</h2>
             <p className="text-sm text-muted-foreground">
-              An administrator is verifying your alumni status. You&apos;ll get a notification as soon as you&apos;re approved —
-              then the directory, batches and messaging unlock.
+              {waitingToGraduate
+                ? "Your account is approved. The directory, batches and messaging unlock in your graduation year."
+                : "An administrator is verifying your alumni status. You'll get a notification as soon as you're approved — then the directory, batches and messaging unlock."}
             </p>
           </div>
           <Button asChild variant="outline">

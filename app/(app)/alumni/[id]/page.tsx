@@ -19,7 +19,7 @@ export default async function AlumniProfilePage({ params }: { params: Promise<{ 
   if (id === user.id) redirect("/profile");
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
-  // The view enforces approval + privacy: if the row is missing, the profile is not visible to this user.
+  // The view enforces community access: if the row is missing, the profile is not visible to this user.
   const { data: alum } = await supabase.from("alumni_directory").select("*").eq("id", id).maybeSingle<DirectoryProfile>();
   if (!alum) notFound();
 

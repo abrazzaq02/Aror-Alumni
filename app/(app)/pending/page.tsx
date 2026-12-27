@@ -1,17 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Ban, Hourglass, ShieldX } from "lucide-react";
+import { Ban, GraduationCap, Hourglass, ShieldX } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { hasCommunityAccess } from "@/lib/access";
 import { requireOnboarded } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Account status" };
 
 export default async function PendingPage() {
-  const { profile } = await requireOnboarded();
-  if (profile.status === "approved") redirect("/dashboard");
+  const { profile, role } = await requireOnboarded();
+  if (hasCommunityAccess(profile, !!role)) redirect("/dashboard");
 
   const content = {
+    approved: {
+      icon: GraduationCap,
+      color: "#0D9488",
+      title: `The community opens for you in ${profile.graduation_year}`,
+      text: "Your account is approved. The alumni community is for graduates, so the directory, batches and messaging unlock in your graduation year.",
+    },
     pending: {
       icon: Hourglass,
       color: "#F59E0B",
@@ -30,7 +37,7 @@ export default async function PendingPage() {
       title: "Your account is suspended",
       text: "Your access to the alumni community has been suspended by an administrator.",
     },
-  }[profile.status as "pending" | "rejected" | "suspended"];
+  }[profile.status];
 
   const Icon = content.icon;
   return (
@@ -46,7 +53,7 @@ export default async function PendingPage() {
         </p>
       )}
       <div className="mt-8 flex justify-center gap-3">
-        {profile.status === "pending" && (
+        {(profile.status === "pending" || profile.status === "approved") && (
           <Button asChild variant="outline">
             <Link href="/profile">View my profile</Link>
           </Button>

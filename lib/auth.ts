@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { hasCommunityAccess } from "@/lib/access";
 import { isConfigured } from "@/lib/config";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
@@ -50,10 +51,10 @@ export async function requireOnboarded() {
   return ctx;
 }
 
-/** Pages for the alumni community: approved accounts only (also enforced by RLS). */
+/** Pages for the alumni community: approved graduates only (also enforced by RLS). */
 export async function requireApproved() {
   const ctx = await requireOnboarded();
-  if (ctx.profile.status !== "approved") redirect("/pending");
+  if (!hasCommunityAccess(ctx.profile, !!ctx.role)) redirect("/pending");
   return ctx;
 }
 

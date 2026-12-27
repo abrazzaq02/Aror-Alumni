@@ -29,7 +29,7 @@ const REASONS = [
   { icon: ShieldCheck, color: "#0D9488", title: "Verified alumni only", text: "Every member signs up with an official @aror.edu.pk email, verified by a one-time code." },
   { icon: Users, color: "#8B5CF6", title: "Find your batchmates", text: "Browse batch communities and search alumni by department, year, profession or city." },
   { icon: MessageCircle, color: "#3B82F6", title: "Private conversations", text: "Send a chat request and start messaging once it's accepted. No spam, no strangers." },
-  { icon: Lock, color: "#F59E0B", title: "You control your privacy", text: "Choose who sees your photo, workplace, LinkedIn and contact details." },
+  { icon: Lock, color: "#F59E0B", title: "Approved members only", text: "Profiles and contact details are visible only to alumni approved by an admin." },
 ];
 
 const BENEFITS = [

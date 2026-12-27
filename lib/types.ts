@@ -1,6 +1,5 @@
 export type AccountStatus = "pending" | "approved" | "rejected" | "suspended";
 export type ConnectionStatus = "pending" | "accepted" | "rejected" | "cancelled";
-export type ProfileVisibility = "everyone" | "batch" | "connections";
 
 export interface Profile {
   id: string;
@@ -28,7 +27,7 @@ export interface Profile {
   updated_at: string;
 }
 
-/** Row of the privacy-aware alumni_directory view. */
+/** Row of the alumni_directory view. */
 export interface DirectoryProfile {
   id: string;
   full_name: string;
@@ -49,7 +48,6 @@ export interface DirectoryProfile {
   email: string | null;
   contact_email: string | null;
   contact_phone: string | null;
-  profile_visibility: ProfileVisibility;
   status: AccountStatus;
   last_seen_at: string | null;
   created_at: string;
@@ -65,15 +63,6 @@ export interface Batch {
   description: string | null;
   is_active: boolean;
   member_count?: number;
-}
-
-export interface Privacy {
-  user_id: string;
-  show_avatar: boolean;
-  show_contact: boolean;
-  show_workplace: boolean;
-  show_linkedin: boolean;
-  profile_visibility: ProfileVisibility;
 }
 
 export interface ConnectionInfo {

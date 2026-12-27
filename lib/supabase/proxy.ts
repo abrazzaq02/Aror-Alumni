@@ -94,7 +94,8 @@ export async function updateSession(request: NextRequest) {
 
   if (user && isAuthPage) {
     const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = "/dashboard";
+    const { data: admin } = await supabase.from("admin_roles").select("role").eq("user_id", user.id).maybeSingle();
+    redirectUrl.pathname = admin ? "/admin" : "/dashboard";
     redirectUrl.search = "";
     return copyCookies(response, NextResponse.redirect(redirectUrl));
   }

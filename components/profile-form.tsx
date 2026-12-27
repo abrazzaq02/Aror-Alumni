@@ -72,7 +72,7 @@ export function ProfileForm({
             ))}
           </NativeSelect>
         </Field>
-        <Field label="Graduation Year" htmlFor="graduationYear" error={fe.graduationYear} required>
+        <Field label="Graduation Year" htmlFor="graduationYear" error={fe.graduationYear} required hint="The community opens in this year. Changing it after approval needs a new approval.">
           <Input
             id="graduationYear"
             name="graduationYear"
@@ -129,7 +129,7 @@ export function ProfileForm({
           <Input id="contactPhone" name="contactPhone" defaultValue={profile.contact_phone ?? ""} placeholder="+92 300 1234567" />
         </Field>
         <p className="text-xs text-muted-foreground sm:col-span-2">
-          Contact details are hidden by default. You can make them visible in Privacy Settings.
+          All approved alumni can see your whole profile, including your university email and any contact email or phone you add here.
         </p>
       </Section>
 
