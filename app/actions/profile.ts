@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fieldErrors, firstError, privacySchema, profileSchema } from "@/lib/validation";
 import type { ActionResult } from "@/lib/types";
 import { env } from "@/lib/env";
+import { degreeFor } from "@/lib/constants";
 
 async function currentUser() {
   const supabase = await createClient();
@@ -19,7 +20,6 @@ function readProfileForm(formData: FormData) {
   return {
     fullName: formData.get("fullName"),
     batchId: formData.get("batchId"),
-    degree: formData.get("degree"),
     department: formData.get("department"),
     graduationYear: formData.get("graduationYear"),
     currentJob: formData.get("currentJob") ?? "",
@@ -53,7 +53,7 @@ export async function saveProfileAction(_prev: ActionResult | null, formData: Fo
     .update({
       full_name: v.fullName,
       batch_id: v.batchId,
-      degree: v.degree,
+      degree: degreeFor(v.department),
       department: v.department,
       graduation_year: v.graduationYear,
       current_job: v.currentJob ?? null,

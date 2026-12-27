@@ -18,7 +18,7 @@ export function ForgotForm({ linkExpired }: { linkExpired?: boolean }) {
         <Label htmlFor="email">University Email</Label>
         <div className="relative">
           <Mail className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input id="email" name="email" type="email" placeholder="yourname@aror.edu.pk" required className="pl-10" />
+          <Input id="email" name="email" type="email" placeholder="f23ari02@aror.edu.pk" required className="pl-10" />
         </div>
       </div>
       <FormMessage error={state?.ok === false ? state.error : undefined} success={state?.ok ? state.message : undefined} />

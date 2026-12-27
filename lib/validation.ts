@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DEGREES, DEPARTMENTS, UNIVERSITY_DOMAIN } from "./constants";
+import { DEPARTMENTS, UNIVERSITY_DOMAIN } from "./constants";
 
 const EMAIL_RE = /^[a-z0-9._%+\-]+@aror\.edu\.pk$/;
 
@@ -70,7 +70,6 @@ const currentYear = new Date().getFullYear();
 export const profileSchema = z.object({
   fullName: fullNameSchema,
   batchId: z.string().uuid("Please select your batch"),
-  degree: z.enum(DEGREES, { message: "Please select your degree" }),
   department: z.enum(DEPARTMENTS, { message: "Please select your department" }),
   graduationYear: z.coerce
     .number({ message: "Enter your graduation year" })

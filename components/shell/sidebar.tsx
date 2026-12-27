@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Lock, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
 import { ADMIN_ITEM, NAV_ITEMS } from "./nav-items";
@@ -19,7 +19,9 @@ export function SidebarNav({
 }) {
   const pathname = usePathname();
   const { counts } = useRealtime();
-  const items = isAdmin ? [...NAV_ITEMS, ADMIN_ITEM] : NAV_ITEMS;
+  // Community pages stay hidden until an admin approves the account.
+  const visible = NAV_ITEMS.filter((item) => approved || !("approved" in item));
+  const items = isAdmin ? [...visible, ADMIN_ITEM] : visible;
 
   return (
     <div className="flex h-full flex-col">
@@ -29,13 +31,12 @@ export function SidebarNav({
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 scrollbar-thin" aria-label="Main">
         {items.map((item) => {
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-          const locked = "approved" in item && item.approved && !approved;
           const count = "count" in item ? counts[item.count] : 0;
           const Icon = item.icon;
           return (
             <Link
               key={item.href}
-              href={locked ? "/pending" : item.href}
+              href={item.href}
               onClick={onNavigate}
               className={cn(
                 "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200",
@@ -49,8 +50,7 @@ export function SidebarNav({
                 <Icon className="size-4.5" />
               </span>
               <span className="flex-1">{item.label}</span>
-              {locked && <Lock className="size-3.5 text-muted-foreground" />}
-              {!locked && count > 0 && (
+              {count > 0 && (
                 <span className="grid min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-white">
                   {count > 99 ? "99+" : count}
                 </span>

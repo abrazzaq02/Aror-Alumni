@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { DEGREES, DEPARTMENTS } from "@/lib/constants";
+import { DEPARTMENTS, FACULTIES, degreeFor } from "@/lib/constants";
 import type { Batch, Profile } from "@/lib/types";
 
 export function ProfileForm({
@@ -30,6 +30,8 @@ export function ProfileForm({
   }, [state]);
 
   const year = new Date().getFullYear();
+  // A department that is no longer offered must be chosen again.
+  const department = DEPARTMENTS.find((d) => d === profile.department) ?? "";
 
   return (
     <form action={action} className="space-y-6">
@@ -83,23 +85,19 @@ export function ProfileForm({
             aria-invalid={!!fe.graduationYear}
           />
         </Field>
-        <Field label="Degree / Program" htmlFor="degree" error={fe.degree} required>
-          <NativeSelect id="degree" name="degree" defaultValue={profile.degree ?? ""} required>
+        <Field label="Department / Program" htmlFor="department" error={fe.department} required full>
+          <NativeSelect id="department" name="department" defaultValue={department} required aria-invalid={!!fe.department}>
             <option value="" disabled>
-              Select degree
+              Select your program
             </option>
-            {DEGREES.map((d) => (
-              <option key={d}>{d}</option>
-            ))}
-          </NativeSelect>
-        </Field>
-        <Field label="Department" htmlFor="department" error={fe.department} required>
-          <NativeSelect id="department" name="department" defaultValue={profile.department ?? ""} required>
-            <option value="" disabled>
-              Select department
-            </option>
-            {DEPARTMENTS.map((d) => (
-              <option key={d}>{d}</option>
+            {FACULTIES.map((f) => (
+              <optgroup key={f.name} label={`Faculty of ${f.name}`}>
+                {f.departments.map((d) => (
+                  <option key={d} value={d}>
+                    {degreeFor(d)} {d}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </NativeSelect>
         </Field>

@@ -44,7 +44,7 @@ export function RegisterForm() {
         <Label htmlFor="fullName">Full Name</Label>
         <div className="relative">
           <User className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input id="fullName" name="fullName" autoComplete="name" placeholder="e.g. Ayesha Memon" required minLength={2} maxLength={100} className="pl-10" />
+          <Input id="fullName" name="fullName" autoComplete="name" placeholder="e.g. Abdul Razaque" required minLength={2} maxLength={100} className="pl-10" />
         </div>
       </div>
       <div className="space-y-2">
@@ -56,7 +56,7 @@ export function RegisterForm() {
             name="email"
             type="email"
             autoComplete="email"
-            placeholder="yourname@aror.edu.pk"
+            placeholder="f23ari02@aror.edu.pk"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}

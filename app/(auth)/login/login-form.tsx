@@ -38,7 +38,7 @@ export function LoginForm({ next }: { next?: string }) {
             name="email"
             type="email"
             autoComplete="email"
-            placeholder="yourname@aror.edu.pk"
+            placeholder="f23ari02@aror.edu.pk"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
