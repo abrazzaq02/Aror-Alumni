@@ -19,10 +19,18 @@ export const getAuthContext = cache(async () => {
 
   if (!user) return { supabase, user: null, profile: null as Profile | null, role: null as AdminRole };
 
-  const [{ data: profile }, { data: roleRow }] = await Promise.all([
+  const [{ data: profile, error: profileError }, { data: roleRow, error: roleError }] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle<Profile>(),
     supabase.from("admin_roles").select("role").eq("user_id", user.id).maybeSingle<{ role: AdminRole }>(),
   ]);
+
+  // A failed query is not a missing profile: show the error page rather than
+  // letting requireUser() sign the user out.
+  const loadError = profileError ?? roleError;
+  if (loadError) {
+    console.error("Could not load account", loadError.code, loadError.message);
+    throw new Error("Could not load your account. Please try again.");
+  }
 
   return { supabase, user, profile: profile ?? null, role: roleRow?.role ?? null };
 });

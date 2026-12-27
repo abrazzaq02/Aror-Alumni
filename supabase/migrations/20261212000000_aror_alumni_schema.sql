@@ -982,6 +982,22 @@ revoke all on public.alumni_directory from anon;
 revoke all on public.auth_rate_limits from authenticated;
 grant select on public.alumni_directory to authenticated;
 
+-- Table access for signed-in users.
+-- New Supabase projects no longer grant table privileges automatically, so
+-- they are listed here. Row Level Security still decides which rows are visible.
+grant usage on schema public to authenticated;
+grant select on
+  public.app_settings, public.batches, public.profiles, public.user_privacy,
+  public.admin_roles, public.connection_requests, public.conversations,
+  public.conversation_participants, public.messages, public.notifications,
+  public.reports
+to authenticated;
+grant insert, update, delete on public.batches to authenticated;
+grant update on public.app_settings to authenticated;
+grant insert on public.messages to authenticated;
+grant delete on public.notifications to authenticated;
+grant insert, update on public.reports to authenticated;
+
 -- Column-level restriction: authenticated users may only update these profile columns.
 revoke update on public.profiles from authenticated;
 grant update (full_name, avatar_url, batch_id, degree, department, graduation_year, current_job,
