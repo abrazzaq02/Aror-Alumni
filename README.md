@@ -8,24 +8,6 @@ Student management and alumni networking platform for Aror University of Art, Ar
 
 ---
 
-## Features
-
-| Area | What it does |
-|---|---|
-| **Auth** | Login (remember me, forgot password) and a 3-step registration: details → 6-digit email OTP → password. The `@aror.edu.pk` domain is validated in the browser, in server actions **and** by a database trigger on `auth.users`. |
-| **Security** | Passwords are hashed by Supabase Auth. OTPs expire after 10 minutes. There are database-backed rate limits on OTP sends, OTP checks, logins and password resets, and duplicate registrations are blocked. RLS is on every table, column-level grants apply, and admin checks run in Postgres. |
-| **Profiles** | Onboarding wizard, avatar upload (Supabase Storage), edit profile, public profile pages. |
-| **Family** | Enrolled students by batch → program, with counts, filters and search. Any verified member can open a student's profile; email, phone and registration number stay private. |
-| **Alumni** | Confirmed graduates by enrollment batch → program, with graduation year, plus a detailed list filtered by job or city. |
-| **Alumni card** | Confirmed alumni create a card with their picture, program, batch and graduation from their verified record, and download it as a PNG. |
-| **Search** | Instant suggestions in the top bar and a full search page (name, batch, program, faculty, enrollment year, graduation year, status). Results respect the privacy rules. |
-| **Academic structure** | Batches, faculties and programs are separate records managed by admins, including which programs each batch offers. Batches 2022–2025 and 17 programs come seeded. |
-| **Graduation** | Year and expected graduation are calculated from enrollment, program duration (4 years, Architecture 5) and a configurable policy. A daily database job marks who is eligible; an admin confirms, holds or corrects. |
-| **Alumni chat** | Alumni only. Request (one per day) → accept/reject → private 1:1 chat with real-time delivery, typing, online status, unread counts, "Seen", block, and report message or conversation. |
-| **Access** | Students: every verified profile, without contact details. Alumni: also other alumni's contact details, chat and the alumni card. Admins: records, but only the reported part of private chats. Enforced in the database. |
-| **Notifications** | Real-time toasts and a page for verification, new academic year, graduation, messages, requests and report updates. |
-| **Admin panel** | Statistics by batch, faculty and program; verify, add, edit, suspend and delete students; batches; faculties and programs; graduation; reports; roles and a full audit log. |
-
 ## Pages
 
 `/` landing · `/login` · `/register` · `/verify-otp` · `/forgot-password` · `/reset-password` · `/onboarding` · `/pending` · `/dashboard` · `/family` · `/family/[id]` · `/alumni` · `/alumni/[id]` · `/alumni-card` · `/search` · `/batches` · `/batches/[slug]` · `/messages` · `/messages/[id]` · `/requests` · `/notifications` · `/profile` · `/profile/edit` · `/settings`
