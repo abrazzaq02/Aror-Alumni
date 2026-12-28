@@ -9,7 +9,7 @@ import { requireOnboarded } from "@/lib/auth";
 // Pages a user waiting for approval can still open.
 const PENDING_ALLOWED = ["/dashboard", "/profile", "/settings", "/notifications", "/pending"];
 const BLOCKED_ALLOWED = ["/pending"];
-const ALUMNI_ONLY = ["/messages", "/requests"];
+const ALUMNI_ONLY = ["/alumni-card", "/messages", "/requests"];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user, profile, role } = await requireOnboarded();

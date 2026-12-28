@@ -3,10 +3,9 @@ import { ChevronRight } from "lucide-react";
 import { AcademicBadges } from "@/components/academic-badges";
 import { UserAvatar } from "@/components/user-avatar";
 import type { PersonCardData } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
-/** Compact card. Without `href` it is not clickable: that profile is private. */
-export function PersonCard({ person, href, note }: { person: PersonCardData; href?: string | null; note?: string }) {
+/** Compact card that opens the person's profile. */
+export function PersonCard({ person, href, note }: { person: PersonCardData; href: string; note?: string }) {
   const body = (
     <>
       <UserAvatar name={person.full_name} src={person.avatar_url} seed={person.id} className="size-12" />
@@ -23,15 +22,15 @@ export function PersonCard({ person, href, note }: { person: PersonCardData; hre
         </div>
         {note && <p className="mt-1 truncate text-[11px] text-muted-foreground">{note}</p>}
       </div>
-      {href && <ChevronRight className="size-4 shrink-0 text-muted-foreground" />}
+      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
     </>
   );
-  const box = "flex items-center gap-3 rounded-2xl border border-border/70 bg-card p-3.5 shadow-soft";
-  return href ? (
-    <Link href={href} className={cn(box, "transition-all hover:-translate-y-0.5 hover:shadow-lift")}>
+  return (
+    <Link
+      href={href}
+      className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card p-3.5 shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-lift"
+    >
       {body}
     </Link>
-  ) : (
-    <div className={box}>{body}</div>
   );
 }

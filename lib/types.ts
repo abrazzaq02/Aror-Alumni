@@ -97,7 +97,6 @@ export interface SearchPerson extends PersonCardData {
   enrollment_year: number | null;
   registration_number: string | null;
   email: string | null;
-  can_open: boolean;
 }
 
 /** One batch + program row from get_community_tree(). */

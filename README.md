@@ -15,19 +15,20 @@ Student management and alumni networking platform for Aror University of Art, Ar
 | **Auth** | Login (remember me, forgot password) and a 3-step registration: details → 6-digit email OTP → password. The `@aror.edu.pk` domain is validated in the browser, in server actions **and** by a database trigger on `auth.users`. |
 | **Security** | Passwords are hashed by Supabase Auth. OTPs expire after 10 minutes. There are database-backed rate limits on OTP sends, OTP checks, logins and password resets, and duplicate registrations are blocked. RLS is on every table, column-level grants apply, and admin checks run in Postgres. |
 | **Profiles** | Onboarding wizard, avatar upload (Supabase Storage), edit profile, public profile pages. |
-| **Family** | Enrolled students by batch → program, with counts, filters and search. Students see name, picture and class of other students, never their full profile. |
+| **Family** | Enrolled students by batch → program, with counts, filters and search. Any verified member can open a student's profile; email, phone and registration number stay private. |
 | **Alumni** | Confirmed graduates by enrollment batch → program, with graduation year, plus a detailed list filtered by job or city. |
+| **Alumni card** | Confirmed alumni create a card with their picture, program, batch and graduation from their verified record, and download it as a PNG. |
 | **Search** | Instant suggestions in the top bar and a full search page (name, batch, program, faculty, enrollment year, graduation year, status). Results respect the privacy rules. |
 | **Academic structure** | Batches, faculties and programs are separate records managed by admins, including which programs each batch offers. Batches 2022–2025 and 17 programs come seeded. |
 | **Graduation** | Year and expected graduation are calculated from enrollment, program duration (4 years, Architecture 5) and a configurable policy. A daily database job marks who is eligible; an admin confirms, holds or corrects. |
 | **Alumni chat** | Alumni only. Request (one per day) → accept/reject → private 1:1 chat with real-time delivery, typing, online status, unread counts, "Seen", block, and report message or conversation. |
-| **Access** | Students: own profile, Family cards, Alumni profiles without contact details. Alumni: also contact details and chat. Admins: records, but only the reported part of private chats. Enforced in the database. |
+| **Access** | Students: every verified profile, without contact details. Alumni: also other alumni's contact details, chat and the alumni card. Admins: records, but only the reported part of private chats. Enforced in the database. |
 | **Notifications** | Real-time toasts and a page for verification, new academic year, graduation, messages, requests and report updates. |
 | **Admin panel** | Statistics by batch, faculty and program; verify, add, edit, suspend and delete students; batches; faculties and programs; graduation; reports; roles and a full audit log. |
 
 ## Pages
 
-`/` landing · `/login` · `/register` · `/verify-otp` · `/forgot-password` · `/reset-password` · `/onboarding` · `/pending` · `/dashboard` · `/family` · `/alumni` · `/alumni/[id]` · `/search` · `/batches` · `/batches/[slug]` · `/messages` · `/messages/[id]` · `/requests` · `/notifications` · `/profile` · `/profile/edit` · `/settings`
+`/` landing · `/login` · `/register` · `/verify-otp` · `/forgot-password` · `/reset-password` · `/onboarding` · `/pending` · `/dashboard` · `/family` · `/family/[id]` · `/alumni` · `/alumni/[id]` · `/alumni-card` · `/search` · `/batches` · `/batches/[slug]` · `/messages` · `/messages/[id]` · `/requests` · `/notifications` · `/profile` · `/profile/edit` · `/settings`
 
 Admin: `/admin` · `/admin/users` · `/admin/users/new` · `/admin/users/[id]` · `/admin/graduation` · `/admin/batches` · `/admin/batches/[id]` · `/admin/departments` · `/admin/reports` · `/admin/audit`
 
@@ -56,7 +57,7 @@ supabase/
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. **Run the schema:** open *SQL Editor* and run **every file in `supabase/migrations/`, one after another, in file-name order**. This creates the tables, RLS policies, functions, triggers, the `avatars` storage bucket, Realtime policies, the daily graduation job (`pg_cron`) and the seed batches, faculties and programs.
-   *Upgrading an existing database:* run only `20261228000000_student_platform.sql` (it can be run again safely), then deploy the matching code straight away.
+   *Upgrading an existing database:* run the files that are newer than your last update, in order (`20261228000000_student_platform.sql` and later can be run again safely), then deploy the matching code straight away.
    *(Or with the CLI: `npx supabase link --project-ref <ref>`, then `npx supabase db push`.)*
 3. **Auth → Providers → Email:**
    - Enable the Email provider and turn on **Confirm email**.
@@ -178,7 +179,7 @@ After deploying, open **`https://<your-site>/api/health`**. It checks every piec
 
 - **Admin-only logins** on another domain need a row in `email_exceptions` (added in the SQL editor) and an admin role; other outside addresses are refused.
 - **Domain lock:** the `enforce_university_email` trigger rejects any `auth.users` row whose email does not end in `@aror.edu.pk`, even for direct API calls with the anon key.
-- **Profiles:** the raw `profiles` table is readable only by its owner and admins. Others read through `family_directory` (card fields only) and `alumni_directory` (confirmed graduates; contact details only for alumni and admins). Users can update only whitelisted columns, and triggers block changes to status, role, verified batch, program and graduation fields.
+- **Profiles:** the raw `profiles` table is readable only by its owner and admins. Verified members read others through `family_directory` (cards) and `alumni_directory` (full profiles). Registration numbers and students' contact details go only to the owner and admins; alumni also see other alumni's contact details. Users can update only whitelisted columns, and triggers block changes to status, role, verified batch, program and graduation fields.
 - **Chat:** alumni only. Messages can be read only by the two participants and sent only while the connection is accepted, both are alumni and neither has blocked the other. Realtime channels are private. Admins see only the messages attached to a report.
 - **Admin actions** go through `SECURITY DEFINER` RPCs or RLS policies that check `is_admin()` / super admin in the database. Users cannot create notifications or grant themselves roles. Admin changes, record views and automatic transitions are written to `audit_logs`, which nobody can edit through the app.
 - **Rate limits** are stored in `auth_rate_limits`, which no client can read or write directly. Access goes only through `SECURITY DEFINER` functions that whitelist actions, and a counter can be cleared only by the signed-in owner of that email. This is on top of Supabase Auth's own limits.

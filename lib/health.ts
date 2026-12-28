@@ -9,6 +9,7 @@ export interface HealthCheck {
   detail: string;
 }
 
+const PROFILES_FILE = "supabase/migrations/20261228120000_open_student_profiles.sql";
 const UPDATE_FILE = "supabase/migrations/20261228000000_student_platform.sql";
 const SCHEMA_FILE = "supabase/migrations/20261212000000_aror_alumni_schema.sql";
 
@@ -61,11 +62,11 @@ export async function runHealthChecks(): Promise<HealthCheck[]> {
     return checks;
   }
 
-  const h = data as { batches: number; admins: number; avatars_bucket: boolean; platform?: boolean; graduation_job?: boolean };
+  const h = data as { batches: number; admins: number; avatars_bucket: boolean; platform?: boolean; open_profiles?: boolean; graduation_job?: boolean };
   checks.push({
     name: "Database schema",
-    ok: !!h.platform,
-    detail: h.platform ? `Schema installed (${h.batches} batches)` : `Update needed — run ${UPDATE_FILE} in the Supabase SQL Editor`,
+    ok: !!h.platform && !!h.open_profiles,
+    detail: h.platform && h.open_profiles ? `Schema installed (${h.batches} batches)` : `Update needed — run ${h.platform ? PROFILES_FILE : UPDATE_FILE} in the Supabase SQL Editor`,
   });
   if (h.platform)
     checks.push({

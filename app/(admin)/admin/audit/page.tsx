@@ -21,10 +21,10 @@ const FILTERS: Record<string, { label: string; entities?: string[] }> = {
 
 const PERMISSIONS = [
   ["Own profile", "Yes", "Yes", "Yes"],
-  ["Family (names and class only)", "Yes", "Yes", "Yes"],
-  ["Alumni profiles", "Yes", "Yes", "Yes"],
+  ["Student and alumni profiles", "Yes", "Yes", "Yes"],
   ["Alumni contact details", "No", "Yes", "Yes"],
-  ["Other students' private records", "No", "No", "Yes, logged"],
+  ["Students' contact details and registration numbers", "No", "No", "Yes, logged"],
+  ["Alumni card", "No", "Own only", "Only if alumni"],
   ["Alumni chat", "No", "Yes", "Only if alumni"],
   ["Read private chats", "No", "Own only", "Reported parts only"],
   ["Change roles, delete accounts", "No", "No", "Super admin"],

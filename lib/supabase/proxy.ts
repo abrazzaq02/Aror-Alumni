@@ -9,6 +9,7 @@ const PROTECTED_PREFIXES = [
   "/profile",
   "/family",
   "/alumni",
+  "/alumni-card",
   "/search",
   "/batches",
   "/messages",

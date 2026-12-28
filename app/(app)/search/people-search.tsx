@@ -156,7 +156,7 @@ export function PeopleSearch({
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {items.map((p) => (
-              <PersonCard key={p.id} person={p} href={personHref(p, userId)} note={p.registration_number ?? undefined} />
+              <PersonCard key={p.id} person={p} href={personHref(p, userId, isAdmin)} note={p.registration_number ?? undefined} />
             ))}
           </div>
           {items.length < total && (

@@ -190,7 +190,7 @@ export function ProfileForm({
           <Input id="contactPhone" name="contactPhone" defaultValue={profile.contact_phone ?? ""} placeholder="+92 300 1234567" />
         </Field>
         <p className="text-xs text-muted-foreground sm:col-span-2">
-          Only alumni and admins can see your university email and the contact details you add here. While you are a student, your profile is visible to you and the admins only.
+          Verified members can open your profile. Your email and the contact details you add here stay private while you are a student. After graduation, other alumni can see them.
         </p>
       </Section>
 

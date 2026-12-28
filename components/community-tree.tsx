@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { likePattern } from "@/lib/search";
+import { likePattern, personHref } from "@/lib/search";
 import { createClient } from "@/lib/supabase/client";
 import type { PersonCardData, TreeNode } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -97,9 +97,7 @@ function PeopleGrid({ kind, userId, isAdmin, ...filter }: { kind: Kind; userId: 
           <PersonCard
             key={p.id}
             person={p}
-            href={
-              p.id === userId ? "/profile" : kind === "alumni" ? `/alumni/${p.id}` : isAdmin ? `/admin/users/${p.id}` : null
-            }
+            href={personHref(p, userId, isAdmin)}
           />
         ))}
       </div>

@@ -55,11 +55,13 @@ export function ProfileView({
   actions,
   badges,
   footer,
+  hiddenContact,
 }: {
   data: ProfileViewData;
   actions?: React.ReactNode;
   badges?: React.ReactNode;
   footer?: React.ReactNode;
+  hiddenContact?: boolean;
 }) {
   const color = data.batch_color ?? "#F59E0B";
   const hasContact = data.email || data.contact_email || data.contact_phone || data.linkedin_url;
@@ -123,14 +125,8 @@ export function ProfileView({
               <Item icon={GraduationCap} color="#F59E0B" label="Program" value={[data.degree, data.department].filter(Boolean).join(" ")} />
               <Item icon={Building2} color="#8B5CF6" label="Faculty" value={data.faculty} />
               <Item icon={Sparkles} color="#22C55E" label="Batch" value={data.batch_name} />
-              <Item icon={School} color="#3B82F6" label="Academic status" value={academicLabel(data.academic_status, data.academic_year)} />
               <Item icon={CalendarDays} color="#0D9488" label="Enrolled" value={data.enrollment_year?.toString()} />
               <Item icon={Clock} color="#F97316" label="Degree duration" value={data.duration_years ? `${data.duration_years} years` : null} />
-              {data.academic_status === "alumni" ? (
-                <Item icon={CalendarDays} color="#3B82F6" label="Graduated" value={monthYear(data.graduation_date) ?? data.graduation_year?.toString()} />
-              ) : (
-                <Item icon={CalendarDays} color="#3B82F6" label="Expected graduation" value={monthYear(data.expected_graduation_date)} />
-              )}
               {data.registration_number && <Item icon={IdCard} color="#64748B" label="Registration number (private)" value={data.registration_number} />}
             </dl>
           </InfoCard>
@@ -151,6 +147,21 @@ export function ProfileView({
         </div>
 
         <div className="space-y-6">
+          <InfoCard icon={School} color="#3B82F6" title="Current status">
+            <p className="font-display text-2xl font-semibold">{academicLabel(data.academic_status, data.academic_year)}</p>
+            {data.academic_status !== "alumni" && data.academic_year && data.duration_years && (
+              <div className="mt-3 flex gap-1.5" role="img" aria-label={`Year ${data.academic_year} of ${data.duration_years}`}>
+                {Array.from({ length: data.duration_years }, (_, i) => (
+                  <span key={i} className={`h-2 flex-1 rounded-full ${i < data.academic_year! ? "bg-brand-blue" : "bg-muted"}`} />
+                ))}
+              </div>
+            )}
+            <p className="mt-3 text-sm text-muted-foreground">
+              {data.academic_status === "alumni"
+                ? `Graduated ${monthYear(data.graduation_date) ?? data.graduation_year ?? ""}`
+                : `Expected graduation: ${monthYear(data.expected_graduation_date) ?? "not set"}`}
+            </p>
+          </InfoCard>
           <InfoCard icon={Briefcase} color="#0D9488" title="Work">
             <dl className="space-y-4">
               <Item icon={Briefcase} color="#0D9488" label="Current Job" value={data.current_job} />
@@ -185,7 +196,7 @@ export function ProfileView({
                 )}
               </ul>
             ) : (
-              <p className="text-sm text-muted-foreground">No contact details to show.</p>
+              <p className="text-sm text-muted-foreground">{hiddenContact ? "Private. Only the student and the admins can see it." : "No contact details to show."}</p>
             )}
           </InfoCard>
           {footer}

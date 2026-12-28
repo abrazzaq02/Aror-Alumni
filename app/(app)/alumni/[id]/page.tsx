@@ -25,8 +25,7 @@ export default async function AlumniProfilePage({ params }: { params: Promise<{ 
   // The view enforces community access: if the row is missing, the profile is not visible to this user.
   const { data: alum } = await supabase.from("alumni_directory").select("*").eq("id", id).maybeSingle<DirectoryProfile>();
   if (!alum) notFound();
-  // Only admins receive non-alumni rows; their record opens in the admin panel.
-  if (alum.academic_status !== "alumni") redirect(`/admin/users/${id}`);
+  if (alum.academic_status !== "alumni") redirect(`/family/${id}`);
   const canConnect = isAlumni(profile);
 
   const [{ data: conn }, { data: block }] = canConnect

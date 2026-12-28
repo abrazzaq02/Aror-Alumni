@@ -50,7 +50,7 @@ export function Topbar({
             <Logo size={32} withText={false} href="/dashboard" />
           </div>
 
-          <GlobalSearch userId={userId} enabled={verified} />
+          <GlobalSearch userId={userId} isAdmin={isAdmin} enabled={verified} />
 
           <div className="ml-auto flex items-center gap-1.5">
             <IconLink href="/notifications" label="Notifications" count={counts.notifications} color="#F97316">

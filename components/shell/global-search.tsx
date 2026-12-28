@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { SearchPerson } from "@/lib/types";
 
 /** Search box with instant suggestions. Results come from search_people(), which applies the privacy rules. */
-export function GlobalSearch({ userId, enabled }: { userId: string; enabled: boolean }) {
+export function GlobalSearch({ userId, isAdmin, enabled }: { userId: string; isAdmin: boolean; enabled: boolean }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
@@ -79,7 +79,7 @@ export function GlobalSearch({ userId, enabled }: { userId: string; enabled: boo
             <>
               <ul>
                 {current.items.map((p) => {
-                  const href = personHref(p, userId);
+                  const href = personHref(p, userId, isAdmin);
                   const row = (
                     <>
                       <UserAvatar name={p.full_name} src={p.avatar_url} seed={p.id} className="size-9" />
@@ -94,13 +94,9 @@ export function GlobalSearch({ userId, enabled }: { userId: string; enabled: boo
                   );
                   return (
                     <li key={p.id} className="border-b border-border/50">
-                      {href ? (
-                        <Link href={href} onClick={() => setOpen(false)} className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-background">
-                          {row}
-                        </Link>
-                      ) : (
-                        <div className="flex items-center gap-3 px-3.5 py-2.5">{row}</div>
-                      )}
+                      <Link href={href} onClick={() => setOpen(false)} className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-background">
+                        {row}
+                      </Link>
                     </li>
                   );
                 })}
