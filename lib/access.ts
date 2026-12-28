@@ -1,15 +1,9 @@
 import type { Profile } from "@/lib/types";
 
-/** Current year in Pakistan, matching is_approved() in the database. */
-const currentYear = () =>
-  Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Karachi", year: "numeric" }).format(new Date()));
+type Member = Pick<Profile, "status" | "academic_status">;
 
-/**
- * Community access: approved by an admin and graduated. Students can register
- * but wait until their graduation year; admins are exempt.
- * Mirrors public.is_approved(), which enforces it.
- */
-export function hasCommunityAccess(profile: Pick<Profile, "status" | "graduation_year">, isAdmin: boolean) {
-  if (profile.status !== "approved") return false;
-  return isAdmin || (profile.graduation_year !== null && profile.graduation_year <= currentYear());
-}
+/** Approved student or alumnus: may open Family, Alumni and Search. Mirrors public.is_verified(). */
+export const isVerified = (profile: Pick<Profile, "status">) => profile.status === "approved";
+
+/** Graduation confirmed: may also use chat and chat requests. Mirrors public.is_alumni(). */
+export const isAlumni = (profile: Member) => isVerified(profile) && profile.academic_status === "alumni";

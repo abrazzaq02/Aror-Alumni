@@ -34,12 +34,12 @@ export function useIsOnline(userId?: string | null) {
 
 export function RealtimeProvider({
   userId,
-  approved,
+  alumni,
   initialCounts,
   children,
 }: {
   userId: string;
-  approved: boolean;
+  alumni: boolean;
   initialCounts: Counts;
   children: React.ReactNode;
 }) {
@@ -79,14 +79,19 @@ export function RealtimeProvider({
 
   // presence + live events
   useEffect(() => {
-    const presence = supabase.channel("online-users", { config: { presence: { key: userId } } });
-    presence
-      .on("presence", { event: "sync" }, () => {
-        setOnline(new Set(Object.keys(presence.presenceState())));
-      })
-      .subscribe(async (status) => {
-        if (status === "SUBSCRIBED" && approved) await presence.track({ online_at: new Date().toISOString() });
+    // Online status is shared between alumni only: the channel is private and
+    // the database decides who may join it.
+    let closed = false;
+    const presence = alumni ? supabase.channel("online-users", { config: { private: true, presence: { key: userId } } }) : null;
+    if (presence) {
+      presence.on("presence", { event: "sync" }, () => setOnline(new Set(Object.keys(presence.presenceState()))));
+      supabase.realtime.setAuth().then(() => {
+        if (closed) return;
+        presence.subscribe(async (status) => {
+          if (status === "SUBSCRIBED") await presence.track({ online_at: new Date().toISOString() });
+        });
       });
+    }
 
     const events = supabase
       .channel(`user-events-${userId}`)
@@ -95,12 +100,15 @@ export function RealtimeProvider({
         { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
         (payload) => {
           const n = payload.new as Notification;
+          // The open conversation marks its own notification as read.
+          if (n.link && n.link === pathRef.current) return;
           setCounts((c) => ({ ...c, notifications: c.notifications + 1 }));
+          if (n.type === "new_message") return; // the message itself shows a toast
           toast(n.title, {
             description: n.body ?? undefined,
             action: n.link ? { label: "View", onClick: () => router.push(n.link!) } : undefined,
           });
-          if (n.type.startsWith("connection") || n.type.startsWith("account")) {
+          if (/^(connection|account|academic|graduation|alumni)/.test(n.type)) {
             refreshCounts();
             router.refresh();
           }
@@ -124,11 +132,12 @@ export function RealtimeProvider({
     const interval = setInterval(touch, 120_000);
 
     return () => {
+      closed = true;
       clearInterval(interval);
-      supabase.removeChannel(presence);
+      if (presence) supabase.removeChannel(presence);
       supabase.removeChannel(events);
     };
-  }, [supabase, userId, approved, router, refreshCounts]);
+  }, [supabase, userId, alumni, router, refreshCounts]);
 
   const value = useMemo(() => ({ userId, online, counts, refreshCounts }), [userId, online, counts, refreshCounts]);
   return <RealtimeContext.Provider value={value}>{children}</RealtimeContext.Provider>;

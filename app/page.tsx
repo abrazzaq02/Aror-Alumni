@@ -17,19 +17,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/logo";
 import { getAuthContext } from "@/lib/auth";
-
-const BATCHES = [
-  { name: "Spring 2022", color: "#22C55E" },
-  { name: "Fall 2022", color: "#F59E0B" },
-  { name: "Fall 2023", color: "#8B5CF6" },
-  { name: "Fall 2024", color: "#3B82F6" },
-];
+import type { Batch } from "@/lib/types";
 
 const REASONS = [
-  { icon: ShieldCheck, color: "#0D9488", title: "Verified alumni only", text: "Every member signs up with an official @aror.edu.pk email, verified by a one-time code." },
-  { icon: Users, color: "#8B5CF6", title: "Find your batchmates", text: "Browse batch communities and search alumni by department, year, profession or city." },
-  { icon: MessageCircle, color: "#3B82F6", title: "Private conversations", text: "Send a chat request and start messaging once it's accepted. No spam, no strangers." },
-  { icon: Lock, color: "#F59E0B", title: "Approved members only", text: "Profiles and contact details are visible only to alumni approved by an admin." },
+  { icon: ShieldCheck, color: "#0D9488", title: "Verified members only", text: "Every member signs up with an official @aror.edu.pk email, verified by a one-time code." },
+  { icon: Users, color: "#8B5CF6", title: "Find your batchmates", text: "See enrolled students in Family, and search alumni by department, year, profession or city." },
+  { icon: MessageCircle, color: "#3B82F6", title: "Private alumni chat", text: "Alumni send a chat request and start messaging once it's accepted. No spam, no strangers." },
+  { icon: Lock, color: "#F59E0B", title: "Approved members only", text: "Profiles are visible only to members approved by an admin. Contact details only to alumni." },
 ];
 
 const BENEFITS = [
@@ -40,7 +34,9 @@ const BENEFITS = [
 ];
 
 export default async function LandingPage() {
-  const { user } = await getAuthContext();
+  const { supabase, user } = await getAuthContext();
+  const { data: overview } = await supabase.rpc("public_overview");
+  const batches = ((overview?.batches ?? []) as Pick<Batch, "name" | "color">[]).slice(0, 8);
 
   return (
     <div className="min-h-dvh overflow-x-hidden">
@@ -120,7 +116,7 @@ export default async function LandingPage() {
                 <img src="/aror-logo.jpg" alt="Aror University" className="size-36 rounded-full object-cover" />
               </div>
             </div>
-            <FloatingChip className="left-0 top-10" color="#F59E0B" icon={GraduationCap} label="Fall 2024" delay="0s" />
+            <FloatingChip className="left-0 top-10" color="#F59E0B" icon={GraduationCap} label={batches[0]?.name ?? "Your batch"} delay="0s" />
             <FloatingChip className="right-0 top-20" color="#0D9488" icon={MessageCircle} label="New message" delay="1s" />
             <FloatingChip className="bottom-16 left-2" color="#8B5CF6" icon={Users} label="Batchmates" delay="2s" />
             <FloatingChip className="bottom-6 right-6" color="#3B82F6" icon={UserCheck} label="Verified alumni" delay="1.5s" />
@@ -177,20 +173,20 @@ export default async function LandingPage() {
       <section id="batches" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 sm:px-6">
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <SectionKicker>Explore alumni batches</SectionKicker>
-            <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl">Find your graduating class</h2>
+            <SectionKicker>Explore batches</SectionKicker>
+            <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl">Find your batch</h2>
           </div>
           <Button asChild variant="outline">
-            <Link href="/batches">
+            <Link href="/family">
               View all batches <ArrowRight />
             </Link>
           </Button>
         </div>
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {BATCHES.map((b) => (
+          {batches.map((b) => (
             <Link
               key={b.name}
-              href="/batches"
+              href="/family"
               className="group relative overflow-hidden rounded-2xl border border-border/70 bg-card p-6 shadow-soft transition-all hover:-translate-y-1 hover:shadow-lift"
             >
               <div className="absolute -right-8 -top-8 size-28 rounded-full transition-transform duration-500 group-hover:scale-150" style={{ backgroundColor: `${b.color}1a` }} />
@@ -221,8 +217,8 @@ export default async function LandingPage() {
             <ol className="space-y-4">
               {[
                 { n: 1, t: "Verify your university email", d: "Register with your @aror.edu.pk address and a one-time code." },
-                { n: 2, t: "Build your alumni profile", d: "Add your batch, department, work and skills." },
-                { n: 3, t: "Send chat requests", d: "Once accepted, chat privately in real time." },
+                { n: 2, t: "Complete your profile", d: "Add your batch, program and registration number. An admin verifies it." },
+                { n: 3, t: "Meet your family", d: "Find your batch in Family. After graduation, chat with alumni." },
               ].map((s) => (
                 <li key={s.n} className="flex gap-4 rounded-2xl bg-white/10 p-4 backdrop-blur-sm">
                   <span className="grid size-9 shrink-0 place-items-center rounded-full bg-amber-400 font-bold text-charcoal">{s.n}</span>
@@ -271,7 +267,7 @@ export default async function LandingPage() {
             <p className="text-sm font-bold">Community</p>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
               <li><Link href="/alumni" className="hover:text-foreground">Alumni directory</Link></li>
-              <li><Link href="/batches" className="hover:text-foreground">Batches</Link></li>
+              <li><Link href="/family" className="hover:text-foreground">Family</Link></li>
               <li><Link href="/messages" className="hover:text-foreground">Messages</Link></li>
             </ul>
           </div>

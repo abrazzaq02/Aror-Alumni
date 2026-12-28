@@ -2,9 +2,18 @@
 
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, CheckCheck, Loader2, Lock, SendHorizontal, Smile } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Ban, Check, CheckCheck, CircleCheck, Flag, Loader2, Lock, MoreVertical, SendHorizontal, Smile } from "lucide-react";
 import { toast } from "sonner";
+import { setBlocked } from "@/app/actions/reports";
 import { OnlineAvatar } from "@/components/online-avatar";
+import { ReportDialog } from "@/components/report-button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useIsOnline, useRealtime } from "@/components/shell/realtime-provider";
 import { createClient } from "@/lib/supabase/client";
 import type { Message } from "@/lib/types";
@@ -21,6 +30,7 @@ export function ChatWindow({
   me,
   other,
   canMessage,
+  blocked,
   initialMessages,
   initialOtherReadAt,
 }: {
@@ -28,10 +38,12 @@ export function ChatWindow({
   me: string;
   other: { id: string; name: string; avatar: string | null; lastSeen: string | null };
   canMessage: boolean;
+  blocked: boolean;
   initialMessages: Message[];
   initialOtherReadAt: string | null;
 }) {
   const supabase = createClient();
+  const router = useRouter();
   const { refreshCounts } = useRealtime();
   const isOnline = useIsOnline(other.id);
   const hydrated = useHydrated();
@@ -43,6 +55,7 @@ export function ChatWindow({
   const [hasMore, setHasMore] = useState(initialMessages.length >= 50);
   const [otherTyping, setOtherTyping] = useState(false);
   const [showEmoji, setShowEmoji] = useState(false);
+  const [reporting, setReporting] = useState<{ messageId?: string } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
@@ -67,7 +80,7 @@ export function ChatWindow({
   // Realtime: new messages, read receipts, typing indicator
   useEffect(() => {
     const channel = supabase
-      .channel(`chat-${conversationId}`)
+      .channel(`chat-${conversationId}`, { config: { private: true } })
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${conversationId}` },
@@ -101,15 +114,21 @@ export function ChatWindow({
         setOtherTyping(true);
         clearTimeout(typingTimeout.current);
         typingTimeout.current = setTimeout(() => setOtherTyping(false), 3000);
-      })
-      .subscribe();
-    channelRef.current = channel;
+      });
+    let closed = false;
+    supabase.realtime.setAuth().then(() => {
+      if (closed) return;
+      channel.subscribe();
+      channelRef.current = channel;
+    });
 
     const onVisible = () => document.visibilityState === "visible" && markRead();
     document.addEventListener("visibilitychange", onVisible);
     markRead();
 
     return () => {
+      closed = true;
+      channelRef.current = null;
       document.removeEventListener("visibilitychange", onVisible);
       clearTimeout(typingTimeout.current);
       supabase.removeChannel(channel);
@@ -169,7 +188,7 @@ export function ChatWindow({
 
     if (error || !data) {
       setMessages((prev) => prev.map((m) => (m.id === tempId ? { ...m, pending: false, failed: true } : m)));
-      toast.error(error?.code === "42501" ? "You can no longer message this person." : "Message failed to send.");
+      toast.error(error?.code === "42501" ? "You can no longer message this person." : error?.code === "P0001" ? error.message : "Message failed to send.");
       return;
     }
     setMessages((prev) => {
@@ -185,6 +204,14 @@ export function ChatWindow({
       lastTypingSent.current = now;
       channelRef.current.send({ type: "broadcast", event: "typing", payload: { user_id: me } });
     }
+  }
+
+  async function toggleBlock() {
+    if (!blocked && !confirm(`Block ${other.name}? Neither of you will be able to message the other.`)) return;
+    const res = await setBlocked(other.id, !blocked);
+    if (res.ok) toast.success(res.message);
+    else toast.error(res.error);
+    router.refresh();
   }
 
   const lastMine = [...messages].reverse().find((m) => m.sender_id === me && !m.pending && !m.failed);
@@ -206,7 +233,32 @@ export function ChatWindow({
           </div>
           <OnlineAvatar userId={other.id} name={other.name} src={other.avatar} className="size-10" />
         </Link>
+        <DropdownMenu>
+          <DropdownMenuTrigger className="grid size-9 cursor-pointer place-items-center rounded-lg hover:bg-background" aria-label="Conversation options">
+            <MoreVertical className="size-5" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => setReporting({})}>
+              <Flag /> Report conversation
+            </DropdownMenuItem>
+            <DropdownMenuItem variant={blocked ? "default" : "destructive"} onClick={toggleBlock}>
+              {blocked ? <CircleCheck /> : <Ban />} {blocked ? "Unblock" : "Block"} {other.name.split(" ")[0]}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </header>
+      <ReportDialog
+        open={!!reporting}
+        onOpenChange={(open) => !open && setReporting(null)}
+        userId={other.id}
+        title={reporting?.messageId ? "Report this message" : "Report this conversation"}
+        description={
+          reporting?.messageId
+            ? "The admins will see this message and nothing else from your chat."
+            : "The admins will see the latest 30 messages of this chat and nothing else."
+        }
+        target={reporting?.messageId ? { messageId: reporting.messageId } : { conversationId }}
+      />
 
       {/* Messages */}
       <div
@@ -246,7 +298,7 @@ export function ChatWindow({
                   {dayLabel(m.created_at)}
                 </div>
               )}
-              <div className={cn("flex flex-col animate-fade-up", mine ? "items-end" : "items-start")} style={{ animationDuration: "0.25s" }}>
+              <div className={cn("group flex flex-col animate-fade-up", mine ? "items-end" : "items-start")} style={{ animationDuration: "0.25s" }}>
                 <div
                   className={cn(
                     "max-w-[78%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm shadow-xs",
@@ -260,6 +312,15 @@ export function ChatWindow({
                     <LocalTime date={m.created_at} kind="clock" />
                   </span>
                 </div>
+                {!mine && (
+                  <button
+                    type="button"
+                    onClick={() => setReporting({ messageId: m.id })}
+                    className="mt-0.5 flex cursor-pointer items-center gap-1 text-[10px] text-muted-foreground opacity-0 transition-opacity hover:text-destructive focus:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-60"
+                  >
+                    <Flag className="size-3" /> Report
+                  </button>
+                )}
                 {mine && isLastMine && (
                   <span className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
                     {seen ? (
@@ -348,7 +409,8 @@ export function ChatWindow({
         </form>
       ) : (
         <div className="flex items-center justify-center gap-2 border-t border-border/60 bg-background/70 p-4 text-sm text-muted-foreground">
-          <Lock className="size-4" /> This connection was removed. Send a new chat request to message again.
+          <Lock className="size-4 shrink-0" />{" "}
+          {blocked ? "You blocked this person. Unblock them from the menu above to message again." : "You can no longer message in this conversation."}
         </div>
       )}
     </div>

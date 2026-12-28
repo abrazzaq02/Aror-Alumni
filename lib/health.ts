@@ -9,6 +9,7 @@ export interface HealthCheck {
   detail: string;
 }
 
+const UPDATE_FILE = "supabase/migrations/20261228000000_student_platform.sql";
 const SCHEMA_FILE = "supabase/migrations/20261212000000_aror_alumni_schema.sql";
 
 /** Diagnoses a deployment using only the public key. Never returns secret values. */
@@ -60,8 +61,18 @@ export async function runHealthChecks(): Promise<HealthCheck[]> {
     return checks;
   }
 
-  const h = data as { batches: number; admins: number; avatars_bucket: boolean };
-  checks.push({ name: "Database schema", ok: true, detail: `Schema installed (${h.batches} batches)` });
+  const h = data as { batches: number; admins: number; avatars_bucket: boolean; platform?: boolean; graduation_job?: boolean };
+  checks.push({
+    name: "Database schema",
+    ok: !!h.platform,
+    detail: h.platform ? `Schema installed (${h.batches} batches)` : `Update needed — run ${UPDATE_FILE} in the Supabase SQL Editor`,
+  });
+  if (h.platform)
+    checks.push({
+      name: "Daily graduation job",
+      ok: !!h.graduation_job,
+      detail: h.graduation_job ? "Scheduled inside the database" : `Not scheduled — enable the pg_cron extension, then run ${UPDATE_FILE} again`,
+    });
   checks.push({
     name: "Avatar storage bucket",
     ok: h.avatars_bucket,

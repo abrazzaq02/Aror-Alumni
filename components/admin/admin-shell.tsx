@@ -3,31 +3,42 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { ArrowLeftRight, Flag, GraduationCap, Hourglass, LayoutDashboard, LogOut, Menu, UserCheck, Users, X } from "lucide-react";
+import { ArrowLeftRight, Building2, CalendarClock, ContactRound, Flag, GraduationCap, Hourglass, LayoutDashboard, LogOut, Menu, ShieldCheck, UserCheck, Users, X } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
-  { href: "/admin/users?status=pending", label: "Registration requests", icon: Hourglass, pending: true },
-  { href: "/admin/users?status=approved", label: "Accepted alumni", icon: UserCheck },
-  { href: "/admin/users", label: "All registered", icon: Users },
+  { href: "/admin/users?status=pending", label: "Registration requests", icon: Hourglass, count: "pending" },
+  { href: "/admin/users?status=students", label: "Students", icon: Users },
+  { href: "/admin/users?status=alumni", label: "Alumni", icon: UserCheck },
+  { href: "/admin/users", label: "All registered", icon: ContactRound },
+  { href: "/admin/graduation", label: "Graduation", icon: CalendarClock, count: "eligible" },
   { href: "/admin/batches", label: "Batches", icon: GraduationCap },
-  { href: "/admin/reports", label: "Reports", icon: Flag },
-];
+  { href: "/admin/departments", label: "Faculties and programs", icon: Building2 },
+  { href: "/admin/reports", label: "Reports", icon: Flag, count: "reports" },
+  { href: "/admin/audit", label: "Security and history", icon: ShieldCheck },
+] as const;
+const USER_VIEWS = ["pending", "students", "alumni"];
 
-/** The admin panel has its own frame, so it is never confused with the alumni panel. */
+export interface AdminCounts {
+  pending: number;
+  eligible: number;
+  reports: number;
+}
+
+/** The admin panel has its own frame, so it is never confused with the member panel. */
 export function AdminShell({
   email,
   roleLabel,
-  pending,
+  counts,
   hasProfile,
   children,
 }: {
   email: string;
   hasProfile: boolean;
   roleLabel: string;
-  pending: number;
+  counts: AdminCounts;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -35,7 +46,7 @@ export function AdminShell({
   return (
     <div className="flex min-h-dvh">
       <aside className="sticky top-0 hidden h-dvh w-68 shrink-0 bg-[#3d0f18] lg:block">
-        <AdminNav pending={pending} hasProfile={hasProfile} />
+        <AdminNav counts={counts} hasProfile={hasProfile} />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border/60 bg-background/85 px-4 backdrop-blur-md sm:px-6">
@@ -66,7 +77,7 @@ export function AdminShell({
             >
               <X className="size-5" />
             </button>
-            <AdminNav pending={pending} hasProfile={hasProfile} onNavigate={() => setOpen(false)} />
+            <AdminNav counts={counts} hasProfile={hasProfile} onNavigate={() => setOpen(false)} />
           </aside>
         </div>
       )}
@@ -74,12 +85,12 @@ export function AdminShell({
   );
 }
 
-function AdminNav({ pending, hasProfile, onNavigate }: { pending: number; hasProfile: boolean; onNavigate?: () => void }) {
+function AdminNav({ counts, hasProfile, onNavigate }: { counts: AdminCounts; hasProfile: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
   const status = useSearchParams().get("status");
   // Other status filters (e.g. suspended) belong to "All registered".
-  const current =
-    pathname === "/admin/users" && (status === "pending" || status === "approved") ? `${pathname}?status=${status}` : pathname;
+  const section = "/" + pathname.split("/").slice(1, 3).join("/");
+  const current = pathname === "/admin/users" && status && USER_VIEWS.includes(status) ? `${pathname}?status=${status}` : section;
   const link = "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors";
 
   return (
@@ -102,8 +113,8 @@ function AdminNav({ pending, hasProfile, onNavigate }: { pending: number; hasPro
           >
             <item.icon className="size-4.5" />
             <span className="flex-1">{item.label}</span>
-            {item.pending && pending > 0 && (
-              <span className="rounded-full bg-amber-400 px-2 text-xs font-bold text-charcoal">{pending}</span>
+            {"count" in item && counts[item.count] > 0 && (
+              <span className="rounded-full bg-amber-400 px-2 text-xs font-bold text-charcoal">{counts[item.count]}</span>
             )}
           </Link>
         ))}
@@ -111,7 +122,7 @@ function AdminNav({ pending, hasProfile, onNavigate }: { pending: number; hasPro
       <div className="space-y-1 border-t border-white/15 pt-3">
         {hasProfile && (
           <Link href="/dashboard" onClick={onNavigate} className={cn(link, "text-white/80 hover:bg-white/10 hover:text-white")}>
-            <ArrowLeftRight className="size-4.5" /> Open alumni panel
+            <ArrowLeftRight className="size-4.5" /> Open member panel
           </Link>
         )}
         <form action="/auth/signout" method="post">

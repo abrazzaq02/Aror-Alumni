@@ -7,7 +7,9 @@ import { env } from "@/lib/env";
 const PROTECTED_PREFIXES = [
   "/dashboard",
   "/profile",
+  "/family",
   "/alumni",
+  "/search",
   "/batches",
   "/messages",
   "/requests",

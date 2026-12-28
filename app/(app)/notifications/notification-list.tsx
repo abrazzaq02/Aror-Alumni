@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useTransition } from "react";
-import { BadgeCheck, Ban, Bell, CheckCheck, MessageCircle, Trash2, UserPlus, UserX } from "lucide-react";
+import { BadgeCheck, Ban, Bell, CalendarClock, CheckCheck, Flag, GraduationCap, MessageCircle, School, Trash2, UserPlus, UserX } from "lucide-react";
 import { toast } from "sonner";
 import { deleteNotification, markAllNotificationsRead, markNotificationRead } from "@/app/actions/notifications";
 import { useRealtime } from "@/components/shell/realtime-provider";
@@ -20,6 +20,13 @@ const ICONS: Record<string, { icon: typeof Bell; color: string }> = {
   account_reactivated: { icon: BadgeCheck, color: "#0D9488" },
   account_rejected: { icon: UserX, color: "#DC2626" },
   account_suspended: { icon: Ban, color: "#DC2626" },
+  account_verified: { icon: BadgeCheck, color: "#3B82F6" },
+  academic_status: { icon: School, color: "#3B82F6" },
+  graduation_eligible: { icon: CalendarClock, color: "#8B5CF6" },
+  graduation_confirmed: { icon: GraduationCap, color: "#0D9488" },
+  alumni_activated: { icon: GraduationCap, color: "#0D9488" },
+  new_message: { icon: MessageCircle, color: "#22C55E" },
+  report_update: { icon: Flag, color: "#F97316" },
   system: { icon: Bell, color: "#F59E0B" },
 };
 

@@ -15,9 +15,9 @@ export function ApprovalToggle({ initial }: { initial: boolean }) {
         <ShieldQuestion className="size-5.5" />
       </span>
       <div className="flex-1">
-        <p className="font-bold">Require admin approval for new alumni</p>
+        <p className="font-bold">Require admin approval for new accounts</p>
         <p className="text-sm text-muted-foreground">
-          A verified university email doesn&apos;t prove alumni status. When on, new accounts stay pending until an admin approves them.
+          When on, new accounts stay pending until an admin checks their batch, program and registration number.
         </p>
       </div>
       <Switch

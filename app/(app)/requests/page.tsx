@@ -4,7 +4,7 @@ import { Inbox, Send, UserPlus } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { requireApproved } from "@/lib/auth";
+import { requireAlumni } from "@/lib/auth";
 import type { DirectoryProfile } from "@/lib/types";
 import { RequestRow } from "./request-row";
 
@@ -21,7 +21,7 @@ interface Row {
 
 export default async function RequestsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab } = await searchParams;
-  const { supabase, user } = await requireApproved();
+  const { supabase, user } = await requireAlumni();
   const sentTab = tab === "sent";
 
   const { data } = await supabase

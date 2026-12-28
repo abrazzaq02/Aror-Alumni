@@ -22,18 +22,20 @@ export interface DirectoryQuery {
 export async function AlumniGrid({
   supabase,
   userId,
+  canConnect,
   query,
   basePath,
   fixedBatchId,
 }: {
   supabase: SupabaseClient;
   userId: string;
+  canConnect: boolean;
   query: DirectoryQuery;
   basePath: string;
   fixedBatchId?: string;
 }) {
   const page = Math.max(1, Number.parseInt(query.page ?? "1", 10) || 1);
-  let req = supabase.from("alumni_directory").select("*", { count: "exact" }).neq("id", userId);
+  let req = supabase.from("alumni_directory").select("*", { count: "exact" }).eq("academic_status", "alumni").neq("id", userId);
 
   const batch = fixedBatchId ?? query.batch;
   if (batch && /^[0-9a-f-]{36}$/i.test(batch)) req = req.eq("batch_id", batch);
@@ -53,7 +55,7 @@ export async function AlumniGrid({
   const list = (data ?? []) as DirectoryProfile[];
   const total = count ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const connMap = await getConnectionMap(supabase, userId, list.map((a) => a.id));
+  const connMap = await getConnectionMap(supabase, userId, canConnect ? list.map((a) => a.id) : []);
 
   if (!list.length) {
     return (
@@ -83,7 +85,7 @@ export async function AlumniGrid({
       </p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {list.map((a) => (
-          <AlumniCard key={a.id} alum={a} currentUserId={userId} connection={connMap.get(a.id) ?? null} />
+          <AlumniCard key={a.id} alum={a} currentUserId={userId} canConnect={canConnect} connection={connMap.get(a.id) ?? null} />
         ))}
       </div>
       {pages > 1 && (

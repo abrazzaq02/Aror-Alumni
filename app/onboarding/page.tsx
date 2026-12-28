@@ -5,6 +5,7 @@ import { AvatarUpload } from "@/components/avatar-upload";
 import { Logo } from "@/components/logo";
 import { ProfileForm } from "@/components/profile-form";
 import { requireUser } from "@/lib/auth";
+import { loadPrograms } from "@/lib/programs";
 import type { Batch } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Set up your profile" };
@@ -13,11 +14,14 @@ export default async function OnboardingPage() {
   const { supabase, profile } = await requireUser();
   if (profile.onboarding_completed) redirect("/dashboard");
 
-  const { data: batches } = await supabase
+  const [{ data: batches }, programs] = await Promise.all([
+    supabase
     .from("batches")
     .select("id,name,slug,season,year,color,description,is_active")
     .eq("is_active", true)
-    .order("year", { ascending: false });
+    .order("year", { ascending: false }),
+    loadPrograms(supabase),
+  ]);
 
   return (
     <div className="min-h-dvh">
@@ -35,16 +39,16 @@ export default async function OnboardingPage() {
             <PartyPopper className="size-7" />
           </div>
           <div>
-            <h1 className="font-display text-3xl font-semibold tracking-tight">Welcome, {profile.full_name.split(" ")[0] || "alumnus"}!</h1>
+            <h1 className="font-display text-3xl font-semibold tracking-tight">Welcome, {profile.full_name.split(" ")[0] || "there"}!</h1>
             <p className="mt-1 text-muted-foreground">
-              Let&apos;s set up your alumni profile so your batchmates can find you.
+              Let&apos;s set up your profile. An admin verifies it, then you join your batch in Family.
             </p>
           </div>
         </div>
         <div className="mb-6 rounded-2xl border border-border/70 bg-card p-6 shadow-soft">
           <AvatarUpload userId={profile.id} name={profile.full_name} initialUrl={profile.avatar_url} />
         </div>
-        <ProfileForm profile={profile} batches={(batches ?? []) as Batch[]} mode="onboarding" />
+        <ProfileForm profile={profile} batches={(batches ?? []) as Batch[]} programs={programs} mode="onboarding" />
       </main>
     </div>
   );

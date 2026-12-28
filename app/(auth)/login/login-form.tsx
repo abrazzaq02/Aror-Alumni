@@ -62,7 +62,7 @@ export function LoginForm({ next }: { next?: string }) {
         href="/register"
         className="flex h-11 w-full items-center justify-center rounded-xl border border-border bg-white text-sm font-semibold transition-colors hover:border-primary/30 hover:bg-accent"
       >
-        Create your alumni account
+        Create your account
       </Link>
     </form>
   );

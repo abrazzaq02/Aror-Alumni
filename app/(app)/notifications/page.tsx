@@ -20,7 +20,7 @@ export default async function NotificationsPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader icon={Bell} title="Notifications" description="Chat requests, approvals and community updates." color="#F97316" />
+      <PageHeader icon={Bell} title="Notifications" description="Approvals, graduation, messages and community updates." color="#F97316" />
       {items.length ? (
         <NotificationList items={items} />
       ) : (

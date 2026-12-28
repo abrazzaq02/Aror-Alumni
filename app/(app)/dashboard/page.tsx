@@ -6,6 +6,7 @@ import {
   GraduationCap,
   Hourglass,
   MessageCircle,
+  School,
   Sparkles,
   UserCheck,
   UserPlus,
@@ -16,7 +17,8 @@ import { EmptyState } from "@/components/empty-state";
 import { OnlineAvatar } from "@/components/online-avatar";
 import { StatCard } from "@/components/stat-card";
 import { Button } from "@/components/ui/button";
-import { hasCommunityAccess } from "@/lib/access";
+import { isAlumni, isVerified } from "@/lib/access";
+import { monthYear, yearLabel } from "@/lib/academic";
 import { requireOnboarded } from "@/lib/auth";
 import { getConnectionMap } from "@/lib/connections";
 import type { DirectoryProfile } from "@/lib/types";
@@ -26,12 +28,11 @@ import { DashboardToasts } from "./dashboard-toasts";
 export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function DashboardPage() {
-  const { supabase, user, profile, role } = await requireOnboarded();
-  const approved = hasCommunityAccess(profile, !!role);
-  const waitingToGraduate = profile.status === "approved" && !approved;
+  const { supabase, user, profile } = await requireOnboarded();
+  const alumni = isAlumni(profile);
   const firstName = profile.full_name.split(" ")[0] || "there";
 
-  if (!approved) {
+  if (!isVerified(profile)) {
     return (
       <div className="space-y-6">
         <DashboardToasts />
@@ -41,11 +42,10 @@ export default async function DashboardPage() {
             <Hourglass className="size-7" />
           </div>
           <div className="flex-1">
-            <h2 className="text-lg font-bold">{waitingToGraduate ? `The community opens for you in ${profile.graduation_year}` : "Your alumni status is awaiting approval"}</h2>
+            <h2 className="text-lg font-bold">Your profile is awaiting approval</h2>
             <p className="text-sm text-muted-foreground">
-              {waitingToGraduate
-                ? "Your account is approved. The directory, batches and messaging unlock in your graduation year."
-                : "An administrator is verifying your alumni status. You'll get a notification as soon as you're approved — then the directory, batches and messaging unlock."}
+              An administrator is verifying your batch and program. You&apos;ll get a notification as soon as you&apos;re approved — then
+              Family, Alumni and Search unlock.
             </p>
           </div>
           <Button asChild variant="outline">
@@ -58,10 +58,11 @@ export default async function DashboardPage() {
 
   const [{ data: stats }, { data: recent }, { data: suggestedRaw }] = await Promise.all([
     supabase.rpc("get_platform_stats"),
-    supabase.from("alumni_directory").select("*").neq("id", user.id).order("created_at", { ascending: false }).limit(6),
+    supabase.from("alumni_directory").select("*").eq("academic_status", "alumni").neq("id", user.id).order("created_at", { ascending: false }).limit(6),
     supabase
       .from("alumni_directory")
       .select("*")
+      .eq("academic_status", "alumni")
       .neq("id", user.id)
       .or(
         [profile.batch_id ? `batch_id.eq.${profile.batch_id}` : null, profile.department ? `department.eq."${profile.department}"` : null]
@@ -74,7 +75,7 @@ export default async function DashboardPage() {
   const s = (stats ?? {}) as Record<string, number>;
   const recentList = (recent ?? []) as DirectoryProfile[];
   const candidates = (suggestedRaw ?? []) as DirectoryProfile[];
-  const connMap = await getConnectionMap(supabase, user.id, [...new Set([...candidates, ...recentList].map((a) => a.id))]);
+  const connMap = await getConnectionMap(supabase, user.id, !alumni ? [] : [...new Set([...candidates, ...recentList].map((a) => a.id))]);
   const suggested = candidates.filter((a) => !connMap.has(a.id) || connMap.get(a.id)!.status === "cancelled").slice(0, 3);
 
   return (
@@ -83,17 +84,33 @@ export default async function DashboardPage() {
       <Hero firstName={firstName} />
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={Users} label="Total Registered Alumni" value={s.total_alumni ?? 0} color="#F59E0B" />
-        <StatCard icon={UserCheck} label="Verified Alumni" value={s.verified_alumni ?? 0} color="#0D9488" />
-        <StatCard icon={GraduationCap} label="Available Batches" value={s.batches ?? 0} color="#8B5CF6" />
-        <StatCard icon={Clock} label="Pending Chat Requests" value={s.pending_requests ?? 0} color="#3B82F6" hint={`${s.connections ?? 0} connections`} />
+        {alumni ? (
+          <StatCard icon={Clock} label="Pending Chat Requests" value={s.pending_requests ?? 0} color="#F59E0B" hint={`${s.connections ?? 0} connections`} />
+        ) : (
+          <StatCard
+            icon={School}
+            label="My academic status"
+            value={profile.academic_status === "graduation_eligible" ? "Final step" : profile.academic_status === "inactive" ? "Not enrolled" : yearLabel(profile.academic_year)}
+            color="#F59E0B"
+            hint={
+              profile.academic_status === "graduation_eligible"
+                ? "Waiting for graduation confirmation"
+                : profile.expected_graduation_date
+                  ? `Graduates ${monthYear(profile.expected_graduation_date)}`
+                  : undefined
+            }
+          />
+        )}
+        <StatCard icon={Users} label="Enrolled students" value={s.active_students ?? 0} color="#3B82F6" />
+        <StatCard icon={UserCheck} label="Verified alumni" value={s.verified_alumni ?? 0} color="#0D9488" />
+        <StatCard icon={GraduationCap} label="Batches" value={s.batches ?? 0} color="#8B5CF6" />
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <section>
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-lg font-bold">
-              <Sparkles className="size-5 text-brand-orange" /> Suggested connections
+              <Sparkles className="size-5 text-brand-orange" /> {alumni ? "Suggested connections" : "Alumni from your batch and program"}
             </h2>
             <Button asChild variant="ghost" size="sm">
               <Link href="/alumni">
@@ -104,14 +121,14 @@ export default async function DashboardPage() {
           {suggested.length ? (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {suggested.map((a) => (
-                <AlumniCard key={a.id} alum={a} currentUserId={user.id} connection={connMap.get(a.id) ?? null} />
+                <AlumniCard key={a.id} alum={a} currentUserId={user.id} canConnect={alumni} connection={connMap.get(a.id) ?? null} />
               ))}
             </div>
           ) : (
             <EmptyState
               icon={UserPlus}
               title="No suggestions yet"
-              description="As more alumni from your batch and department join, they'll show up here."
+              description="Alumni from your batch and program will show up here."
               action={
                 <Button asChild>
                   <Link href="/alumni">Browse the directory</Link>
@@ -143,7 +160,7 @@ export default async function DashboardPage() {
               ))}
             </ul>
           ) : (
-            <p className="py-6 text-center text-sm text-muted-foreground">No other alumni yet — invite your batchmates!</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">No alumni yet. Graduates appear here once confirmed.</p>
           )}
           <div className="mt-4 grid grid-cols-2 gap-2">
             <Button asChild variant="secondary" size="sm">
@@ -152,9 +169,15 @@ export default async function DashboardPage() {
               </Link>
             </Button>
             <Button asChild variant="secondary" size="sm">
-              <Link href="/messages">
-                <MessageCircle className="text-brand-green" /> Messages
-              </Link>
+              {alumni ? (
+                <Link href="/messages">
+                  <MessageCircle className="text-brand-green" /> Messages
+                </Link>
+              ) : (
+                <Link href="/family">
+                  <Users className="text-brand-blue" /> Family
+                </Link>
+              )}
             </Button>
           </div>
         </section>
@@ -171,10 +194,10 @@ function Hero({ firstName }: { firstName: string }) {
       <GraduationCap className="absolute right-8 bottom-6 hidden size-28 text-white/10 sm:block" />
       <p className="relative text-sm font-semibold uppercase tracking-[0.2em] text-amber-300">Hello, {firstName} 👋</p>
       <h1 className="relative mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-        Welcome to Aror Alumni Community
+        Welcome to your Aror community
       </h1>
       <p className="relative mt-2 max-w-xl text-white/75">
-        Reconnect with batchmates, discover alumni in your field and start meaningful conversations.
+        Find students in Family, discover alumni in your field and stay connected with Aror University.
       </p>
     </section>
   );

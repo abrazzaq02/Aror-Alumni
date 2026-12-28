@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Briefcase, Building2, Eye, GraduationCap, MapPin } from "lucide-react";
+import { AcademicBadges } from "@/components/academic-badges";
 import { ConnectionButton } from "@/components/connection-button";
 import { OnlineAvatar } from "@/components/online-avatar";
 import { Button } from "@/components/ui/button";
@@ -8,10 +9,12 @@ import type { ConnectionInfo, DirectoryProfile } from "@/lib/types";
 export function AlumniCard({
   alum,
   currentUserId,
+  canConnect,
   connection,
 }: {
   alum: DirectoryProfile;
   currentUserId: string;
+  canConnect: boolean;
   connection: ConnectionInfo | null;
 }) {
   const color = alum.batch_color ?? "#F59E0B";
@@ -31,6 +34,7 @@ export function AlumniCard({
               <GraduationCap className="size-3" /> {alum.batch_name}
             </span>
           )}
+          <AcademicBadges status={alum.academic_status} year={alum.academic_year} />
         </div>
         <ul className="mt-3 space-y-1.5 text-sm text-muted-foreground">
           {alum.department && (
@@ -59,7 +63,7 @@ export function AlumniCard({
               <Eye /> View Profile
             </Link>
           </Button>
-          {alum.id !== currentUserId && (
+          {canConnect && alum.id !== currentUserId && (
             <ConnectionButton
               size="sm"
               otherId={alum.id}

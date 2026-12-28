@@ -8,7 +8,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { next } = await searchParams;
   return (
     <>
-      <AuthHeader title="Login to your account" subtitle="See what's happening in the Aror alumni community." />
+      <AuthHeader title="Login to your account" subtitle="Students, alumni and admins sign in here." />
       <LoginForm next={next} />
     </>
   );

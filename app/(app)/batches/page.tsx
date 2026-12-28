@@ -4,13 +4,13 @@ import { ArrowRight, GraduationCap, Users } from "lucide-react";
 import { BatchCap } from "@/components/batch-cap";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
-import { requireApproved } from "@/lib/auth";
+import { requireVerified } from "@/lib/auth";
 import type { Batch } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Batch Community" };
 
 export default async function BatchesPage() {
-  const { supabase, profile } = await requireApproved();
+  const { supabase, profile } = await requireVerified();
   const { data } = await supabase.rpc("get_batches_with_counts");
   const batches = ((data ?? []) as Batch[]).filter((b) => b.is_active);
 
@@ -19,7 +19,7 @@ export default async function BatchesPage() {
       <PageHeader
         icon={GraduationCap}
         title="Batch Community"
-        description="Every graduating class has its own home. Find your batchmates."
+        description="Alumni of every batch, by the year they enrolled."
         color="#3B82F6"
       />
       {batches.length ? (
@@ -42,12 +42,12 @@ export default async function BatchesPage() {
                     </span>
                   )}
                 </div>
-                <p className="relative mt-5 text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">Graduation batch</p>
+                <p className="relative mt-5 text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">Batch</p>
                 <h2 className="relative font-display text-2xl font-semibold">{b.name}</h2>
                 {b.description && <p className="relative mt-1 line-clamp-2 text-sm text-muted-foreground">{b.description}</p>}
                 <div className="relative mt-5 flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
-                    <Users className="size-4" style={{ color: b.color }} /> {b.member_count ?? 0} members
+                    <Users className="size-4" style={{ color: b.color }} /> {b.member_count ?? 0} alumni
                   </span>
                   <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" style={{ color: b.color }} />
                 </div>

@@ -1,6 +1,8 @@
 export type AccountStatus = "pending" | "approved" | "rejected" | "suspended";
 export type ConnectionStatus = "pending" | "accepted" | "rejected" | "cancelled";
 
+export type AcademicStatus = "active" | "graduation_eligible" | "alumni" | "inactive";
+
 export interface Profile {
   id: string;
   email: string;
@@ -10,6 +12,19 @@ export interface Profile {
   degree: string | null;
   department: string | null;
   graduation_year: number | null;
+  registration_number: string | null;
+  department_id: string | null;
+  enrollment_date: string | null;
+  academic_year: number | null;
+  academic_year_override: number | null;
+  expected_graduation_date: string | null;
+  graduation_date_override: string | null;
+  graduation_confirmed: boolean;
+  graduation_date: string | null;
+  graduation_hold: boolean;
+  graduation_hold_reason: string | null;
+  is_enrolled: boolean;
+  academic_status: AcademicStatus;
   current_job: string | null;
   company: string | null;
   city: string | null;
@@ -51,6 +66,61 @@ export interface DirectoryProfile {
   status: AccountStatus;
   last_seen_at: string | null;
   created_at: string;
+  department_id: string | null;
+  faculty_id: string | null;
+  faculty: string | null;
+  duration_years: number | null;
+  enrollment_year: number | null;
+  academic_status: AcademicStatus;
+  academic_year: number | null;
+  expected_graduation_date: string | null;
+  graduation_date: string | null;
+  registration_number: string | null;
+}
+
+/** Card shown in Family and Alumni lists. */
+export interface PersonCardData {
+  id: string;
+  full_name: string;
+  avatar_url: string | null;
+  batch_name: string | null;
+  batch_color: string | null;
+  department: string | null;
+  academic_status: AcademicStatus;
+  academic_year: number | null;
+  graduation_year?: number | null;
+}
+
+/** Row returned by search_people(). Email and registration number only reach admins. */
+export interface SearchPerson extends PersonCardData {
+  faculty: string | null;
+  enrollment_year: number | null;
+  registration_number: string | null;
+  email: string | null;
+  can_open: boolean;
+}
+
+/** One batch + program row from get_community_tree(). */
+export interface TreeNode {
+  batch_id: string | null;
+  batch: string | null;
+  color: string | null;
+  year: number | null;
+  department_id: string | null;
+  department: string | null;
+  degree: string | null;
+  faculty_id: string | null;
+  faculty: string | null;
+  count: number;
+}
+
+export interface Program {
+  batch_id: string;
+  id: string;
+  name: string;
+  degree: string;
+  duration: number;
+  faculty: string;
 }
 
 export interface Batch {
@@ -62,6 +132,7 @@ export interface Batch {
   color: string;
   description: string | null;
   is_active: boolean;
+  start_date?: string | null;
   member_count?: number;
 }
 

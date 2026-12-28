@@ -2,7 +2,7 @@
 
 **One University. Countless Connections.**
 
-Full-stack alumni networking platform for Aror University of Art, Architecture, Design & Heritage, Sukkur. Only verified `@aror.edu.pk` email holders can register, and an optional admin approval step confirms alumni status.
+Student management and alumni networking platform for Aror University of Art, Architecture, Design & Heritage, Sukkur. Enrolled students live in **Family**, confirmed graduates in **Alumni**, both organised as batch → program → people. Only `@aror.edu.pk` email holders can register, and an admin verifies each account.
 
 **Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · shadcn/ui · Lucide · Supabase (Postgres, Auth, Storage, Realtime) · Vercel
 
@@ -15,16 +15,21 @@ Full-stack alumni networking platform for Aror University of Art, Architecture, 
 | **Auth** | Login (remember me, forgot password) and a 3-step registration: details → 6-digit email OTP → password. The `@aror.edu.pk` domain is validated in the browser, in server actions **and** by a database trigger on `auth.users`. |
 | **Security** | Passwords are hashed by Supabase Auth. OTPs expire after 10 minutes. There are database-backed rate limits on OTP sends, OTP checks, logins and password resets, and duplicate registrations are blocked. RLS is on every table, column-level grants apply, and admin checks run in Postgres. |
 | **Profiles** | Onboarding wizard, avatar upload (Supabase Storage), edit profile, public profile pages. |
-| **Directory** | Search by name, batch, department, graduation year, profession and city, with pagination. |
-| **Batches** | Spring 2022, Fall 2022, Fall 2023 and Fall 2024 come seeded. Admins can add more (Spring 2025, Fall 2025, …). |
-| **Connections & chat** | Request (one per day) → accept/reject → private 1:1 chat. Real-time delivery, typing indicator, online presence, unread counts, "Seen/Delivered", message history. |
-| **Community access** | Members must be approved by an admin and have reached their graduation year (admins are exempt). Members see each other's full profiles, including contact details. Enforced in the database by `is_approved()` and the `alumni_directory` view. |
-| **Notifications** | Real-time toasts plus a notifications page for requests, acceptances and account approvals. |
-| **Admin panel** | Platform stats; approve, reject, suspend or reactivate users; grant admin roles (super admin only); manage batches; handle reports; switch the approval requirement on or off. |
+| **Family** | Enrolled students by batch → program, with counts, filters and search. Students see name, picture and class of other students, never their full profile. |
+| **Alumni** | Confirmed graduates by enrollment batch → program, with graduation year, plus a detailed list filtered by job or city. |
+| **Search** | Instant suggestions in the top bar and a full search page (name, batch, program, faculty, enrollment year, graduation year, status). Results respect the privacy rules. |
+| **Academic structure** | Batches, faculties and programs are separate records managed by admins, including which programs each batch offers. Batches 2022–2025 and 17 programs come seeded. |
+| **Graduation** | Year and expected graduation are calculated from enrollment, program duration (4 years, Architecture 5) and a configurable policy. A daily database job marks who is eligible; an admin confirms, holds or corrects. |
+| **Alumni chat** | Alumni only. Request (one per day) → accept/reject → private 1:1 chat with real-time delivery, typing, online status, unread counts, "Seen", block, and report message or conversation. |
+| **Access** | Students: own profile, Family cards, Alumni profiles without contact details. Alumni: also contact details and chat. Admins: records, but only the reported part of private chats. Enforced in the database. |
+| **Notifications** | Real-time toasts and a page for verification, new academic year, graduation, messages, requests and report updates. |
+| **Admin panel** | Statistics by batch, faculty and program; verify, add, edit, suspend and delete students; batches; faculties and programs; graduation; reports; roles and a full audit log. |
 
 ## Pages
 
-`/` landing · `/login` · `/register` · `/verify-otp` · `/forgot-password` · `/reset-password` · `/onboarding` (profile setup) · `/dashboard` · `/profile` · `/profile/edit` · `/alumni` (directory) · `/alumni/[id]` · `/batches` · `/batches/[slug]` · `/messages` · `/messages/[id]` · `/requests` · `/notifications` · `/settings` (password) · `/pending` · `/admin` · `/admin/users` · `/admin/batches` · `/admin/reports`
+`/` landing · `/login` · `/register` · `/verify-otp` · `/forgot-password` · `/reset-password` · `/onboarding` · `/pending` · `/dashboard` · `/family` · `/alumni` · `/alumni/[id]` · `/search` · `/batches` · `/batches/[slug]` · `/messages` · `/messages/[id]` · `/requests` · `/notifications` · `/profile` · `/profile/edit` · `/settings`
+
+Admin: `/admin` · `/admin/users` · `/admin/users/new` · `/admin/users/[id]` · `/admin/graduation` · `/admin/batches` · `/admin/batches/[id]` · `/admin/departments` · `/admin/reports` · `/admin/audit`
 
 ## Project structure
 
@@ -33,14 +38,14 @@ app/
   (auth)/            login, register, verify-otp, forgot/reset password
   (app)/             authenticated shell (sidebar + top nav) and all member pages
   (admin)/admin/     admin panel, with its own layout (guarded in layout + RLS + RPC checks)
-  actions/           server actions (auth, profile, connections, admin, …)
+  actions/           server actions (auth, profile, connections, admin, students, …)
   auth/              /auth/confirm (email links), /auth/signout
   onboarding/        profile setup
 components/          UI (shadcn/ui in components/ui), chat, shell, admin
 lib/                 supabase clients, auth context, validation (zod), rate limiting
 proxy.ts             session refresh + route protection (Next 16 "proxy", formerly middleware)
 supabase/
-  migrations/        complete SQL schema, RLS policies, functions, storage, seed batches
+  migrations/        SQL schema, RLS policies, functions, storage, seed data (run in file-name order)
   templates/         email templates (OTP code + password reset)
   config.jsonc       local Supabase config
 ```
@@ -50,7 +55,8 @@ supabase/
 ## 1. Supabase setup
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. **Run the schema:** open *SQL Editor*, paste the whole of `supabase/migrations/20261212000000_aror_alumni_schema.sql` and run it. This creates the tables, RLS policies, functions, triggers, the `avatars` storage bucket, Realtime publication and the seed batches.
+2. **Run the schema:** open *SQL Editor* and run **every file in `supabase/migrations/`, one after another, in file-name order**. This creates the tables, RLS policies, functions, triggers, the `avatars` storage bucket, Realtime policies, the daily graduation job (`pg_cron`) and the seed batches, faculties and programs.
+   *Upgrading an existing database:* run only `20261228000000_student_platform.sql` (it can be run again safely), then deploy the matching code straight away.
    *(Or with the CLI: `npx supabase link --project-ref <ref>`, then `npx supabase db push`.)*
 3. **Auth → Providers → Email:**
    - Enable the Email provider and turn on **Confirm email**.
@@ -102,7 +108,7 @@ Open http://localhost:3000.
 npx supabase@latest start
 ```
 
-This applies the migration and prints a local URL and keys for `.env.local`. Emails (OTP codes, reset links) appear in Mailpit at http://127.0.0.1:54324.
+This applies the migrations and prints a local URL and keys for `.env.local`. Emails (OTP codes, reset links) appear in Mailpit at http://127.0.0.1:54324.
 
 Other scripts: `npm run build`, `npm run lint`, `npm run typecheck`.
 
@@ -141,7 +147,8 @@ After deploying, open **`https://<your-site>/api/health`**. It checks every piec
 |---|---|---|
 | Every page shows **"Deployment setup"** | Environment variables missing | Add the 2 variables in Vercel → Settings → Environment Variables, then **Redeploy** |
 | Still "Deployment setup" after adding them | Not redeployed, or saved only for *Development* | Make sure **Production** is ticked on each variable, then Deployments → ⋯ → **Redeploy** |
-| Health: *"Database schema: Not installed"* | Schema SQL not run | Run `supabase/migrations/…_schema.sql` in the Supabase SQL editor |
+| Health: *"Database schema: Not installed"* or *"Update needed"* | SQL not run | Run the files in `supabase/migrations/` in the Supabase SQL editor |
+| Health: *"Daily graduation job: Not scheduled"* | `pg_cron` is off | Supabase → Database → Extensions → enable `pg_cron`, then run `…_student_platform.sql` again |
 | Health: *"anon / publishable key was rejected"* | Key from another project, or mistyped | Copy the URL and key from the **same** project |
 | Health: *"…is a SECRET key"* | Secret key pasted in the public slot | Use the **publishable / anon** key |
 | Build log: *"No Output Directory named 'public'"* | Framework preset set to "Other" | Fixed by the included `vercel.json`; or set Framework Preset to **Next.js** |
@@ -151,18 +158,32 @@ After deploying, open **`https://<your-site>/api/health`**. It checks every piec
 
 ---
 
+## Graduation
+
+- **Expected graduation** = enrollment year + program duration, in the month set by the graduation policy. The default policy is June; Batch 2022 has its own December policy. New batches need no code change.
+
+  | Batch | 4-year programs | Architecture (5 years) |
+  |---|---|---|
+  | 2022 | December 2026 | December 2027 |
+  | 2023 | June 2027 | June 2028 |
+  | 2024 | June 2028 | June 2029 |
+  | 2025 | June 2029 | June 2030 |
+
+- **Daily job:** `pg_cron` runs `aror-graduation-job` at 19:05 UTC (00:05 in Pakistan). It updates each student's year and marks students who reached the date as *Eligible for graduation*. It needs no server or secret key.
+- **Confirmation:** an eligible student stays in Family until an admin confirms the graduation in `/admin/graduation`. A policy can also confirm automatically. Students on hold are never confirmed automatically.
+- **Exceptions:** admins can set a different year or graduation date, confirm early with the real date, put a graduation on hold, or undo it. Batch and program never change when a student graduates, and every step is in the audit log.
+- A paused Supabase project (free plan, after inactivity) does not run the job. It catches up on the next run.
+
 ## Security model (summary)
 
 - **Admin-only logins** on another domain need a row in `email_exceptions` (added in the SQL editor) and an admin role; other outside addresses are refused.
 - **Domain lock:** the `enforce_university_email` trigger rejects any `auth.users` row whose email does not end in `@aror.edu.pk`, even for direct API calls with the anon key.
-- **Profiles:** the raw `profiles` table is readable only by its owner and admins. Everyone else reads through the `alumni_directory` view, which shows approved graduates only. Users can update only whitelisted columns, and a trigger prevents changes to `status`, `email` and similar fields.
-- **Chat:** messages can be read only by conversation participants. Messages can be inserted only by a participant whose connection is still `accepted` and whose account is approved.
-- **Connections, notifications, admin actions** go through `SECURITY DEFINER` RPCs that check `auth.uid()` and `is_admin()` server-side. Users cannot create notifications or grant themselves roles.
+- **Profiles:** the raw `profiles` table is readable only by its owner and admins. Others read through `family_directory` (card fields only) and `alumni_directory` (confirmed graduates; contact details only for alumni and admins). Users can update only whitelisted columns, and triggers block changes to status, role, verified batch, program and graduation fields.
+- **Chat:** alumni only. Messages can be read only by the two participants and sent only while the connection is accepted, both are alumni and neither has blocked the other. Realtime channels are private. Admins see only the messages attached to a report.
+- **Admin actions** go through `SECURITY DEFINER` RPCs or RLS policies that check `is_admin()` / super admin in the database. Users cannot create notifications or grant themselves roles. Admin changes, record views and automatic transitions are written to `audit_logs`, which nobody can edit through the app.
 - **Rate limits** are stored in `auth_rate_limits`, which no client can read or write directly. Access goes only through `SECURITY DEFINER` functions that whitelist actions, and a counter can be cleared only by the signed-in owner of that email. This is on top of Supabase Auth's own limits.
 - **Times** (chat timestamps, "Today/Yesterday") are rendered in each viewer's own time zone after hydration, because the Vercel server runs in UTC.
-- **Known trade-offs:**
-  - Online presence and typing indicators use public Realtime channels. They expose user IDs and "is typing" events, never message content.
-  - The avatars bucket is public with random filenames.
+- **Known trade-off:** the avatars bucket is public with random filenames.
 
 ## Tested flows
 
@@ -174,7 +195,11 @@ Tested end to end with Playwright against a local Supabase stack:
 - Running with only the two public variables (no service key), with the integration's alternate variable names, and with variables missing (setup page + health report).
 - No hydration errors with browsers in Pakistan and other non-UTC time zones.
 - Pending-user lockout, admin approval and the approval notification.
-- Directory search and filters, and batch pages.
+- Family and Alumni placement, search, filters and privacy, including direct URLs.
+- Graduation dates for every batch, December and June transitions, confirm, hold, undo and early graduation.
+- Adding batches, programs and students, editing records, deleting an account and the audit log.
+- Block, report with evidence, and reviewing a report as admin.
+- Upgrading a database with older accounts, and a fresh install.
 - Chat request → accept → real-time messaging with "Seen" receipts.
 - Avatar upload, profile edit, logout and route protection.
 - Password reset via email link, and suspension lockout.

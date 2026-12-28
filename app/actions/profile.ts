@@ -6,7 +6,6 @@ import { createClient } from "@/lib/supabase/server";
 import { fieldErrors, firstError, profileSchema } from "@/lib/validation";
 import type { ActionResult } from "@/lib/types";
 import { env } from "@/lib/env";
-import { degreeFor } from "@/lib/constants";
 
 async function currentUser() {
   const supabase = await createClient();
@@ -20,8 +19,8 @@ function readProfileForm(formData: FormData) {
   return {
     fullName: formData.get("fullName"),
     batchId: formData.get("batchId"),
-    department: formData.get("department"),
-    graduationYear: formData.get("graduationYear"),
+    departmentId: formData.get("departmentId"),
+    registrationNumber: formData.get("registrationNumber"),
     currentJob: formData.get("currentJob") ?? "",
     company: formData.get("company") ?? "",
     city: formData.get("city") ?? "",
@@ -37,25 +36,34 @@ export async function saveProfileAction(_prev: ActionResult | null, formData: Fo
   const { supabase, user } = await currentUser();
   if (!user) return { ok: false, error: "Please sign in again." };
 
-  const parsed = profileSchema.safeParse(readProfileForm(formData));
+  // Verified academic details are locked, so the form does not send them.
+  const { data: current } = await supabase
+    .from("profiles")
+    .select("status,batch_id,department_id,registration_number")
+    .eq("id", user.id)
+    .single();
+  if (!current) return { ok: false, error: "Could not load your profile. Please try again." };
+  const form = readProfileForm(formData);
+  if (current.status === "approved") {
+    form.batchId = current.batch_id ?? form.batchId;
+    form.departmentId = current.department_id ?? form.departmentId;
+    form.registrationNumber = current.registration_number ?? form.registrationNumber;
+  }
+
+  const parsed = profileSchema.safeParse(form);
   if (!parsed.success) {
     return { ok: false, error: firstError(parsed.error), fieldErrors: fieldErrors(parsed.error) };
   }
   const v = parsed.data;
   const mode = formData.get("mode") === "onboarding" ? "onboarding" : "edit";
 
-  // batch must exist and be active
-  const { data: batch } = await supabase.from("batches").select("id").eq("id", v.batchId).maybeSingle();
-  if (!batch) return { ok: false, error: "Please select a valid batch", fieldErrors: { batchId: "Invalid batch" } };
-
   const { error } = await supabase
     .from("profiles")
     .update({
       full_name: v.fullName,
       batch_id: v.batchId,
-      degree: degreeFor(v.department),
-      department: v.department,
-      graduation_year: v.graduationYear,
+      department_id: v.departmentId,
+      registration_number: v.registrationNumber,
       current_job: v.currentJob ?? null,
       company: v.company ?? null,
       city: v.city ?? null,
@@ -68,7 +76,11 @@ export async function saveProfileAction(_prev: ActionResult | null, formData: Fo
     })
     .eq("id", user.id);
 
-  if (error) return { ok: false, error: "Could not save your profile. " + error.message };
+  if (error?.code === "23505") {
+    const message = "This registration number is already used by another account. Check it, or contact an admin.";
+    return { ok: false, error: message, fieldErrors: { registrationNumber: message } };
+  }
+  if (error) return { ok: false, error: error.code === "P0001" ? error.message : "Could not save your profile. Please try again." };
 
   revalidatePath("/", "layout");
   if (mode === "onboarding") redirect("/dashboard?welcome=1");

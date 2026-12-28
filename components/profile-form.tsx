@@ -1,40 +1,67 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
-import { Briefcase, GraduationCap, Phone, Save, Sparkles, User } from "lucide-react";
+import { startTransition, useActionState, useEffect, useState } from "react";
+import { Briefcase, GraduationCap, Loader2, Phone, Save, Sparkles, User } from "lucide-react";
 import { toast } from "sonner";
 import { saveProfileAction } from "@/app/actions/profile";
 import { FieldError, FormMessage } from "@/components/form-message";
-import { SubmitButton } from "@/components/submit-button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { DEPARTMENTS, FACULTIES, degreeFor } from "@/lib/constants";
-import type { Batch, Profile } from "@/lib/types";
+import { monthYear, registrationFromEmail } from "@/lib/academic";
+import { createClient } from "@/lib/supabase/client";
+import type { Batch, Profile, Program } from "@/lib/types";
 
 export function ProfileForm({
   profile,
   batches,
+  programs,
   mode,
 }: {
   profile: Profile;
   batches: Batch[];
+  programs: Program[];
   mode: "onboarding" | "edit";
 }) {
-  const [state, action] = useActionState(saveProfileAction, null);
+  const [state, action, pending] = useActionState(saveProfileAction, null);
   const fe = state?.fieldErrors ?? {};
 
   useEffect(() => {
     if (state?.ok && state.message) toast.success(state.message);
   }, [state]);
 
-  const year = new Date().getFullYear();
-  // A department that is no longer offered must be chosen again.
-  const department = DEPARTMENTS.find((d) => d === profile.department) ?? "";
+  // Once verified, only an admin can correct these.
+  const verified = profile.status === "approved";
+  const [batchId, setBatchId] = useState(profile.batch_id ?? "");
+  const [departmentId, setDepartmentId] = useState(profile.department_id ?? "");
+  const [graduation, setGraduation] = useState<string | null>(null);
+  const offered = programs.filter((p) => p.batch_id === batchId);
+  const program = offered.find((p) => p.id === departmentId);
+  const locked = { batch: verified && !!profile.batch_id, program: verified && !!profile.department_id, reg: verified && !!profile.registration_number };
+
+  useEffect(() => {
+    if (!batchId || !departmentId) return;
+    let stale = false;
+    createClient()
+      .rpc("policy_graduation_date", { p_batch: batchId, p_department: departmentId })
+      .then(({ data }) => !stale && setGraduation(data as string | null));
+    return () => {
+      stale = true;
+    };
+  }, [batchId, departmentId]);
 
   return (
-    <form action={action} className="space-y-6">
+    <form
+      className="space-y-6"
+      onSubmit={(e) => {
+        // Submitted by hand so React does not clear the fields when there is an error.
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => action(data));
+      }}
+    >
       <input type="hidden" name="mode" value={mode} />
 
       <Section icon={User} color="#8B5CF6" title="Personal details">
@@ -61,7 +88,13 @@ export function ProfileForm({
 
       <Section icon={GraduationCap} color="#F59E0B" title="Academic background">
         <Field label="Batch" htmlFor="batchId" error={fe.batchId} required>
-          <NativeSelect id="batchId" name="batchId" defaultValue={profile.batch_id ?? ""} required aria-invalid={!!fe.batchId}>
+          <NativeSelect id="batchId" name="batchId" value={batchId} disabled={locked.batch} required aria-invalid={!!fe.batchId}
+            onChange={(e) => {
+              const next = e.target.value;
+              setBatchId(next);
+              if (!programs.some((p) => p.batch_id === next && p.id === departmentId)) setDepartmentId("");
+            }}
+          >
             <option value="" disabled>
               Select your batch
             </option>
@@ -72,35 +105,63 @@ export function ProfileForm({
             ))}
           </NativeSelect>
         </Field>
-        <Field label="Graduation Year" htmlFor="graduationYear" error={fe.graduationYear} required hint="The community opens in this year. Changing it after approval needs a new approval.">
+        <Field
+          label="Registration Number"
+          htmlFor="registrationNumber"
+          error={fe.registrationNumber}
+          required
+          hint="Private: only you and the admins can see it."
+        >
           <Input
-            id="graduationYear"
-            name="graduationYear"
-            type="number"
-            min={1990}
-            max={year + 6}
-            defaultValue={profile.graduation_year ?? ""}
-            placeholder={String(year)}
+            id="registrationNumber"
+            name="registrationNumber"
+            defaultValue={profile.registration_number ?? registrationFromEmail(profile.email)}
+            placeholder="e.g. F23ARI02"
+            maxLength={40}
+            disabled={locked.reg}
             required
-            aria-invalid={!!fe.graduationYear}
+            aria-invalid={!!fe.registrationNumber}
           />
         </Field>
-        <Field label="Department / Program" htmlFor="department" error={fe.department} required full>
-          <NativeSelect id="department" name="department" defaultValue={department} required aria-invalid={!!fe.department}>
-            <option value="" disabled>
-              Select your program
-            </option>
-            {FACULTIES.map((f) => (
-              <optgroup key={f.name} label={`Faculty of ${f.name}`}>
-                {f.departments.map((d) => (
-                  <option key={d} value={d}>
-                    {degreeFor(d)} {d}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </NativeSelect>
+        <Field label="Department / Program" htmlFor="departmentId" error={fe.departmentId} required full>
+          {locked.program ? (
+            <Input id="departmentId" value={`${profile.degree ?? ""} ${profile.department ?? ""}`.trim()} disabled readOnly />
+          ) : (
+            <NativeSelect
+              id="departmentId"
+              name="departmentId"
+              value={program ? departmentId : ""}
+              onChange={(e) => setDepartmentId(e.target.value)}
+              disabled={!batchId}
+              required
+              aria-invalid={!!fe.departmentId}
+            >
+              <option value="" disabled>
+                {!batchId ? "Choose your batch first" : offered.length ? "Select your program" : "No programs in this batch yet"}
+              </option>
+              {[...new Set(offered.map((p) => p.faculty))].map((faculty) => (
+                <optgroup key={faculty} label={`Faculty of ${faculty}`}>
+                  {offered
+                    .filter((p) => p.faculty === faculty)
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.degree} {p.name}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </NativeSelect>
+          )}
         </Field>
+        {program && graduation && !profile.graduation_confirmed && (
+          <p className="rounded-xl bg-brand-teal/8 px-3.5 py-2.5 text-sm sm:col-span-2">
+            {program.duration}-year program. Expected graduation:{" "}
+            <strong>{monthYear((verified && profile.expected_graduation_date) || graduation)}</strong>
+          </p>
+        )}
+        {(locked.batch || locked.program || locked.reg) && (
+          <p className="text-xs text-muted-foreground sm:col-span-2">These details are verified. Please contact an admin to correct them.</p>
+        )}
       </Section>
 
       <Section icon={Briefcase} color="#0D9488" title="Career">
@@ -129,16 +190,16 @@ export function ProfileForm({
           <Input id="contactPhone" name="contactPhone" defaultValue={profile.contact_phone ?? ""} placeholder="+92 300 1234567" />
         </Field>
         <p className="text-xs text-muted-foreground sm:col-span-2">
-          All approved alumni can see your whole profile, including your university email and any contact email or phone you add here.
+          Only alumni and admins can see your university email and the contact details you add here. While you are a student, your profile is visible to you and the admins only.
         </p>
       </Section>
 
       <FormMessage error={state?.ok === false ? state.error : undefined} />
 
       <div className="flex justify-end">
-        <SubmitButton size="lg" pendingText="Saving…">
-          <Save /> {mode === "onboarding" ? "Complete profile" : "Save changes"}
-        </SubmitButton>
+        <Button type="submit" size="lg" disabled={pending}>
+          {pending ? <Loader2 className="animate-spin" /> : <Save />} {pending ? "Saving…" : mode === "onboarding" ? "Complete profile" : "Save changes"}
+        </Button>
       </div>
     </form>
   );

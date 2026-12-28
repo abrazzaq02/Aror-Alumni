@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Bell, LogOut, Menu, MessageCircle, Search, Settings, ShieldCheck, UserCircle2, X } from "lucide-react";
+import { Bell, LogOut, Menu, MessageCircle, Settings, ShieldCheck, UserCircle2, X } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { UserAvatar } from "@/components/user-avatar";
 import {
@@ -15,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useRealtime } from "./realtime-provider";
+import { GlobalSearch } from "./global-search";
 import { SidebarNav } from "./sidebar";
 
 export function Topbar({
@@ -22,18 +22,18 @@ export function Topbar({
   email,
   avatarUrl,
   isAdmin,
-  approved,
+  verified,
+  alumni,
 }: {
   name: string;
   email: string;
   avatarUrl: string | null;
   isAdmin: boolean;
-  approved: boolean;
+  verified: boolean;
+  alumni: boolean;
 }) {
-  const router = useRouter();
   const { counts, userId } = useRealtime();
   const [open, setOpen] = useState(false);
-  const [q, setQ] = useState("");
 
   return (
     <>
@@ -50,31 +50,17 @@ export function Topbar({
             <Logo size={32} withText={false} href="/dashboard" />
           </div>
 
-          <form
-            className="relative max-w-md flex-1"
-            onSubmit={(e) => {
-              e.preventDefault();
-              router.push(q.trim() ? `/alumni?q=${encodeURIComponent(q.trim())}` : "/alumni");
-            }}
-          >
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search alumni by name…"
-              disabled={!approved}
-              className="h-10 w-full rounded-xl border border-border bg-white/80 pl-10 pr-3 text-sm outline-none transition-shadow placeholder:text-muted-foreground/70 focus:border-primary/40 focus:ring-[3px] focus:ring-primary/10 disabled:opacity-60"
-              aria-label="Search alumni"
-            />
-          </form>
+          <GlobalSearch userId={userId} enabled={verified} />
 
           <div className="ml-auto flex items-center gap-1.5">
             <IconLink href="/notifications" label="Notifications" count={counts.notifications} color="#F97316">
               <Bell className="size-5" />
             </IconLink>
-            <IconLink href={approved ? "/messages" : "/pending"} label="Messages" count={counts.messages} color="#22C55E">
-              <MessageCircle className="size-5" />
-            </IconLink>
+            {alumni && (
+              <IconLink href="/messages" label="Messages" count={counts.messages} color="#22C55E">
+                <MessageCircle className="size-5" />
+              </IconLink>
+            )}
 
             <DropdownMenu>
               <DropdownMenuTrigger className="ml-1 rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 cursor-pointer" aria-label="Account menu">
@@ -129,7 +115,7 @@ export function Topbar({
             >
               <X className="size-5" />
             </button>
-            <SidebarNav isAdmin={isAdmin} approved={approved} onNavigate={() => setOpen(false)} />
+            <SidebarNav isAdmin={isAdmin} verified={verified} alumni={alumni} onNavigate={() => setOpen(false)} />
           </aside>
         </div>
       )}

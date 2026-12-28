@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { hasCommunityAccess } from "@/lib/access";
+import { isAlumni, isVerified } from "@/lib/access";
 import { isConfigured } from "@/lib/config";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
@@ -51,14 +51,21 @@ export async function requireOnboarded() {
   return ctx;
 }
 
-/** Pages for the alumni community: approved graduates only (also enforced by RLS). */
-export async function requireApproved() {
+/** Family, Alumni and Search: verified students and alumni (also enforced by the database). */
+export async function requireVerified() {
   const ctx = await requireOnboarded();
-  if (!hasCommunityAccess(ctx.profile, !!ctx.role)) redirect("/pending");
+  if (!isVerified(ctx.profile)) redirect("/pending");
   return ctx;
 }
 
-/** Admin accounts do not need an alumni profile. */
+/** Chat and chat requests: confirmed alumni only, admins included. */
+export async function requireAlumni() {
+  const ctx = await requireVerified();
+  if (!isAlumni(ctx.profile)) redirect("/dashboard?notice=alumni-only");
+  return ctx;
+}
+
+/** Admin accounts do not need a member profile. */
 export async function requireAdmin() {
   const ctx = await requireUser();
   if (!ctx.role) redirect("/dashboard");

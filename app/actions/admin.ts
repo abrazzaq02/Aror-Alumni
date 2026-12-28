@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { batchSchema, firstError } from "@/lib/validation";
+import { batchSchema, fieldErrors, firstError } from "@/lib/validation";
 import type { AccountStatus, ActionResult } from "@/lib/types";
 
 /*
@@ -39,32 +39,64 @@ export async function setUserRole(userId: string, role: "admin" | "super_admin" 
   return { ok: true, message: role ? "Admin role granted." : "Admin role removed." };
 }
 
-export async function createBatch(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  const parsed = batchSchema.safeParse({
-    season: formData.get("season"),
-    year: formData.get("year"),
-    color: formData.get("color"),
-    description: formData.get("description") ?? "",
-  });
-  if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
-  const { season, year, color, description } = parsed.data;
+function readBatch(formData: FormData) {
+  return batchSchema.safeParse(Object.fromEntries(["name", "season", "year", "startDate", "color", "description"].map((k) => [k, formData.get(k) ?? ""])));
+}
+
+const slugify = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+function batchError(error: { code?: string; message: string }): ActionResult {
+  if (error.code === "23505") return { ok: false, error: "A batch with this name, or this intake and year, already exists." };
+  if (error.code === "42501") return { ok: false, error: "Admin access required." };
+  return { ok: false, error: clean(error.message) };
+}
+
+function refreshLists() {
+  revalidatePath("/", "layout");
+}
+
+export async function createBatch(formData: FormData): Promise<ActionResult> {
+  const parsed = readBatch(formData);
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error), fieldErrors: fieldErrors(parsed.error) };
+  const { name, season, year, startDate, color, description } = parsed.data;
+  const slug = slugify(name);
+  if (!slug) return { ok: false, error: "Use letters or numbers in the batch name." };
   const supabase = await createClient();
   const { error } = await supabase.from("batches").insert({
-    name: `${season} ${year}`,
-    slug: `${season.toLowerCase()}-${year}`,
+    name,
+    slug,
     season,
     year,
+    start_date: startDate,
     color,
-    description: description ?? `Graduating class of ${season} ${year}.`,
+    description: description ?? `Students who enrolled in ${year}.`,
   });
-  if (error) {
-    if (error.code === "23505") return { ok: false, error: `${season} ${year} already exists.` };
-    if (error.code === "42501") return { ok: false, error: "Admin access required." };
-    return { ok: false, error: error.message };
-  }
-  revalidatePath("/admin/batches");
-  revalidatePath("/batches");
-  return { ok: true, message: `${season} ${year} batch created.` };
+  if (error) return batchError(error);
+  refreshLists();
+  return { ok: true, message: `${name} created. Open it to choose its programs.` };
+}
+
+export async function updateBatch(batchId: string, formData: FormData): Promise<ActionResult> {
+  if (!z.string().uuid().safeParse(batchId).success) return { ok: false, error: "Invalid batch" };
+  const parsed = readBatch(formData);
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error), fieldErrors: fieldErrors(parsed.error) };
+  const { name, season, year, startDate, color, description } = parsed.data;
+  const slug = slugify(name);
+  if (!slug) return { ok: false, error: "Use letters or numbers in the batch name." };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("batches")
+    .update({ name, slug, season, year, start_date: startDate, color, description: description ?? null })
+    .eq("id", batchId)
+    .select("id");
+  if (error) return batchError(error);
+  if (!data?.length) return { ok: false, error: "Admin access required." };
+  refreshLists();
+  return { ok: true, message: "Batch saved. Student records were updated." };
 }
 
 export async function toggleBatch(batchId: string, isActive: boolean): Promise<ActionResult> {
@@ -77,9 +109,8 @@ export async function toggleBatch(batchId: string, isActive: boolean): Promise<A
     .select("id");
   if (error) return { ok: false, error: error.message };
   if (!data?.length) return { ok: false, error: "Admin access required." };
-  revalidatePath("/admin/batches");
-  revalidatePath("/batches");
-  return { ok: true, message: isActive ? "Batch activated." : "Batch hidden." };
+  refreshLists();
+  return { ok: true, message: isActive ? "Batch activated." : "Batch deactivated. New students cannot choose it." };
 }
 
 export async function updateReport(

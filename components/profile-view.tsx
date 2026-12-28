@@ -3,16 +3,21 @@ import {
   Briefcase,
   Building2,
   CalendarDays,
+  Clock,
   GraduationCap,
+  IdCard,
   Mail,
   MapPin,
   Phone,
+  School,
   Sparkles,
   UserRound,
 } from "lucide-react";
 import { LinkedinIcon } from "@/components/linkedin-icon";
 import { OnlineAvatar } from "@/components/online-avatar";
 import { Badge } from "@/components/ui/badge";
+import { academicLabel, monthYear } from "@/lib/academic";
+import type { AcademicStatus } from "@/lib/types";
 
 export interface ProfileViewData {
   id: string;
@@ -24,6 +29,14 @@ export interface ProfileViewData {
   degree: string | null;
   department: string | null;
   graduation_year: number | null;
+  faculty: string | null;
+  enrollment_year: number | null;
+  duration_years: number | null;
+  academic_status: AcademicStatus;
+  academic_year: number | null;
+  expected_graduation_date: string | null;
+  graduation_date: string | null;
+  registration_number: string | null;
   current_job: string | null;
   company: string | null;
   city: string | null;
@@ -78,7 +91,7 @@ export function ProfileView({
             <div className="mt-3 flex flex-wrap gap-2">
               {data.batch_name && (
                 <Link
-                  href={data.batch_slug ? `/batches/${data.batch_slug}` : "/batches"}
+                  href={data.batch_slug ? `/batches/${data.batch_slug}` : "/alumni"}
                   className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-opacity hover:opacity-80"
                   style={{ backgroundColor: `${color}1f`, color }}
                 >
@@ -107,10 +120,18 @@ export function ProfileView({
 
           <InfoCard icon={GraduationCap} color="#F59E0B" title="Education">
             <dl className="grid gap-4 sm:grid-cols-2">
-              <Item icon={GraduationCap} color="#F59E0B" label="Degree / Program" value={data.degree} />
-              <Item icon={Building2} color="#8B5CF6" label="Department" value={data.department} />
-              <Item icon={CalendarDays} color="#3B82F6" label="Graduation Year" value={data.graduation_year?.toString()} />
+              <Item icon={GraduationCap} color="#F59E0B" label="Program" value={[data.degree, data.department].filter(Boolean).join(" ")} />
+              <Item icon={Building2} color="#8B5CF6" label="Faculty" value={data.faculty} />
               <Item icon={Sparkles} color="#22C55E" label="Batch" value={data.batch_name} />
+              <Item icon={School} color="#3B82F6" label="Academic status" value={academicLabel(data.academic_status, data.academic_year)} />
+              <Item icon={CalendarDays} color="#0D9488" label="Enrolled" value={data.enrollment_year?.toString()} />
+              <Item icon={Clock} color="#F97316" label="Degree duration" value={data.duration_years ? `${data.duration_years} years` : null} />
+              {data.academic_status === "alumni" ? (
+                <Item icon={CalendarDays} color="#3B82F6" label="Graduated" value={monthYear(data.graduation_date) ?? data.graduation_year?.toString()} />
+              ) : (
+                <Item icon={CalendarDays} color="#3B82F6" label="Expected graduation" value={monthYear(data.expected_graduation_date)} />
+              )}
+              {data.registration_number && <Item icon={IdCard} color="#64748B" label="Registration number (private)" value={data.registration_number} />}
             </dl>
           </InfoCard>
 
@@ -164,7 +185,7 @@ export function ProfileView({
                 )}
               </ul>
             ) : (
-              <p className="text-sm text-muted-foreground">No contact details added.</p>
+              <p className="text-sm text-muted-foreground">No contact details to show.</p>
             )}
           </InfoCard>
           {footer}

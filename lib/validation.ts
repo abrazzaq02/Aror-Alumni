@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DEPARTMENTS, UNIVERSITY_DOMAIN } from "./constants";
+import { UNIVERSITY_DOMAIN } from "./constants";
 
 const EMAIL_RE = /^[a-z0-9._%+\-]+@aror\.edu\.pk$/;
 
@@ -68,17 +68,23 @@ const optionalText = (max: number) =>
     .nullable()
     .optional();
 
-const currentYear = new Date().getFullYear();
+export const registrationNumberSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9][A-Z0-9/._-]{2,39}$/, "Enter your registration number, e.g. F23ARI02");
+
+const optionalDate = z
+  .string()
+  .trim()
+  .transform((v) => v || null)
+  .refine((v) => !v || (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))), "Enter a valid date");
 
 export const profileSchema = z.object({
   fullName: fullNameSchema,
   batchId: z.string().uuid("Please select your batch"),
-  department: z.enum(DEPARTMENTS, { message: "Please select your department" }),
-  graduationYear: z.coerce
-    .number({ message: "Enter your graduation year" })
-    .int()
-    .min(1990, "Year looks too early")
-    .max(currentYear + 6, "Year looks too far in the future"),
+  departmentId: z.string().uuid("Please select your program"),
+  registrationNumber: registrationNumberSchema,
   currentJob: optionalText(120),
   company: optionalText(120),
   city: optionalText(80),
@@ -127,10 +133,43 @@ export const profileSchema = z.object({
 });
 
 export const batchSchema = z.object({
+  name: z.string().trim().min(2, "Enter a batch name").max(60),
   season: z.enum(["Spring", "Fall", "Summer", "Winter"]),
   year: z.coerce.number().int().min(1990).max(2100),
+  startDate: optionalDate,
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Pick a valid color"),
   description: optionalText(500),
+});
+
+export const departmentSchema = z.object({
+  name: z.string().trim().min(2, "Enter the program name").max(120),
+  facultyId: z.string().uuid("Choose a faculty"),
+  degree: z.string().trim().min(1, "Enter the degree, e.g. BS").max(40),
+  duration: z.coerce.number().int().min(1, "1 to 7 years").max(7, "1 to 7 years"),
+});
+
+const studentFields = {
+  fullName: fullNameSchema,
+  registrationNumber: registrationNumberSchema,
+  batchId: z.string().uuid("Choose a batch"),
+  departmentId: z.string().uuid("Choose a program"),
+  enrollmentDate: optionalDate,
+};
+export const newStudentSchema = z.object({ email: universityEmail, ...studentFields });
+export const studentSchema = z.object({
+  ...studentFields,
+  academicYear: z
+    .string()
+    .regex(/^[1-7]?$/)
+    .transform((v) => (v ? Number(v) : null)),
+  graduationDate: optionalDate,
+  enrolled: z.enum(["yes", "no"]).transform((v) => v === "yes"),
+});
+
+export const policySchema = z.object({
+  month: z.coerce.number().int().min(1).max(12),
+  day: z.coerce.number().int().min(1, "Day must be 1 to 28").max(28, "Day must be 1 to 28"),
+  autoConfirm: z.coerce.boolean(),
 });
 
 export function fieldErrors(error: z.ZodError) {

@@ -10,17 +10,18 @@ import { useRealtime } from "./realtime-provider";
 
 export function SidebarNav({
   isAdmin,
-  approved,
+  verified,
+  alumni,
   onNavigate,
 }: {
   isAdmin: boolean;
-  approved: boolean;
+  verified: boolean;
+  alumni: boolean;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
   const { counts } = useRealtime();
-  // Community pages stay hidden until an admin approves the account.
-  const items = NAV_ITEMS.filter((item) => approved || !("approved" in item));
+  const items = NAV_ITEMS.filter((item) => !("need" in item) || (item.need === "alumni" ? alumni : verified));
 
   return (
     <div className="flex h-full flex-col">
@@ -29,7 +30,7 @@ export function SidebarNav({
       </div>
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 scrollbar-thin" aria-label="Main">
         {items.map((item) => {
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`));
           const count = "count" in item ? counts[item.count] : 0;
           const Icon = item.icon;
           return (

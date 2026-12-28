@@ -6,14 +6,18 @@ import { Briefcase, Building2, CalendarDays, GraduationCap, Loader2, MapPin, Sea
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { DEPARTMENTS } from "@/lib/constants";
 
 export function DirectoryFilters({
   batches,
+  departments,
   showBatch = true,
+  listParam = false,
 }: {
   batches: { id: string; name: string }[];
+  departments: { id: string; name: string }[];
   showBatch?: boolean;
+  /** Keeps /alumni on its detailed list when every filter is cleared. */
+  listParam?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -32,7 +36,7 @@ export function DirectoryFilters({
   });
 
   function apply(next = values) {
-    const sp = new URLSearchParams();
+    const sp = new URLSearchParams(listParam ? { view: "list" } : undefined);
     Object.entries(next).forEach(([k, v]) => v.trim() && sp.set(k, v.trim()));
     start(() => router.push(`${pathname}${sp.size ? `?${sp}` : ""}`));
   }
@@ -83,8 +87,8 @@ export function DirectoryFilters({
           <FilterField icon={Building2} color="#8B5CF6" label="Department">
             <NativeSelect value={values.department} onChange={set("department")} aria-label="Department">
               <option value="">All departments</option>
-              {DEPARTMENTS.map((d) => (
-                <option key={d}>{d}</option>
+              {departments.map((d) => (
+                <option key={d.id}>{d.name}</option>
               ))}
             </NativeSelect>
           </FilterField>

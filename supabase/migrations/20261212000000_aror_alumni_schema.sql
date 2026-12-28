@@ -484,7 +484,8 @@ create trigger on_message_created
 -- owner's rights (so it can read profiles) and filters rows with auth.uid().
 -- Members with community access see every other member's full profile,
 -- including contact details. public.user_privacy is no longer used.
-create or replace view public.alumni_directory
+drop view if exists public.alumni_directory;
+create view public.alumni_directory
 with (security_barrier = true)
 as
 select

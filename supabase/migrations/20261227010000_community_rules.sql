@@ -48,7 +48,8 @@ begin
 end;
 $$;
 
-create or replace view public.alumni_directory
+drop view if exists public.alumni_directory;
+create view public.alumni_directory
 with (security_barrier = true)
 as
 select
@@ -197,3 +198,6 @@ end;
 $$;
 
 notify pgrst, 'reload schema';
+
+revoke all on public.alumni_directory from anon;
+grant select on public.alumni_directory to authenticated;
