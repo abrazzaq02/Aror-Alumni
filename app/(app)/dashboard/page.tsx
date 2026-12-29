@@ -46,7 +46,7 @@ export default async function DashboardPage() {
             <h2 className="text-lg font-bold">Your profile is awaiting approval</h2>
             <p className="text-sm text-muted-foreground">
               An administrator is verifying your batch and program. You&apos;ll get a notification as soon as you&apos;re approved — then
-              Family, Alumni and Search unlock.
+              Community and Networking, Alumni and Search unlock.
             </p>
           </div>
           <Button asChild variant="outline">
@@ -176,7 +176,7 @@ export default async function DashboardPage() {
                 </Link>
               ) : (
                 <Link href="/family">
-                  <Users className="text-brand-blue" /> Family
+                  <Users className="text-brand-blue" /> Community
                 </Link>
               )}
             </Button>
@@ -198,7 +198,7 @@ function Hero({ firstName }: { firstName: string }) {
         Welcome to your Aror community
       </h1>
       <p className="relative mt-2 max-w-xl text-white/75">
-        Find students in Family, discover alumni in your field and stay connected with Aror University.
+        Find students in Community and Networking, discover alumni in your field and stay connected with Aror University.
       </p>
     </section>
   );

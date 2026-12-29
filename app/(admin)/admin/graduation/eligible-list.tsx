@@ -43,7 +43,7 @@ export function EligibleList({ students }: { students: EligibleStudent[] }) {
           size="sm"
           disabled={!chosen.length}
           action={() => confirmGraduation(chosen)}
-          confirmText={`Confirm graduation for ${chosen.length} selected? They move from Family to Alumni.`}
+          confirmText={`Confirm graduation for ${chosen.length} selected? They move from Community and Networking to Alumni.`}
         >
           <CheckCheck /> Confirm selected ({chosen.length})
         </ActionButton>

@@ -2,7 +2,7 @@
 
 **One University. Countless Connections.**
 
-Student management and alumni networking platform for Aror University of Art, Architecture, Design & Heritage, Sukkur. Enrolled students live in **Family**, confirmed graduates in **Alumni**, both organised as batch → program → people. Only `@aror.edu.pk` email holders can register, and an admin verifies each account.
+Student management and alumni networking platform for Aror University of Art, Architecture, Design & Heritage, Sukkur. Enrolled students live in **Community and Networking** (`/family`), confirmed graduates in **Alumni**, both organised as batch → program → people. Only `@aror.edu.pk` email holders can register, and an admin verifies each account.
 
 **Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · shadcn/ui · Lucide · Supabase (Postgres, Auth, Storage, Realtime) · Vercel
 
@@ -153,7 +153,7 @@ After deploying, open **`https://<your-site>/api/health`**. It checks every piec
   | 2025 | June 2029 | June 2030 |
 
 - **Daily job:** `pg_cron` runs `aror-graduation-job` at 19:05 UTC (00:05 in Pakistan). It updates each student's year and marks students who reached the date as *Eligible for graduation*. It needs no server or secret key.
-- **Confirmation:** an eligible student stays in Family until an admin confirms the graduation in `/admin/graduation`. A policy can also confirm automatically. Students on hold are never confirmed automatically.
+- **Confirmation:** an eligible student stays in Community and Networking until an admin confirms the graduation in `/admin/graduation`. A policy can also confirm automatically. Students on hold are never confirmed automatically.
 - **Exceptions:** admins can set a different year or graduation date, confirm early with the real date, put a graduation on hold, or undo it. Batch and program never change when a student graduates, and every step is in the audit log.
 - A paused Supabase project (free plan, after inactivity) does not run the job. It catches up on the next run.
 
@@ -178,7 +178,7 @@ Tested end to end with Playwright against a local Supabase stack:
 - Running with only the two public variables (no service key), with the integration's alternate variable names, and with variables missing (setup page + health report).
 - No hydration errors with browsers in Pakistan and other non-UTC time zones.
 - Pending-user lockout, admin approval and the approval notification.
-- Family and Alumni placement, search, filters and privacy, including direct URLs.
+- Community and Networking and Alumni placement, search, filters and privacy, including direct URLs.
 - Graduation dates for every batch, December and June transitions, confirm, hold, undo and early graduation.
 - Adding batches, programs and students, editing records, deleting an account and the audit log.
 - Block, report with evidence, and reviewing a report as admin.

@@ -93,7 +93,7 @@ export default async function GraduationPage() {
                 size="sm"
                 variant="teal"
                 action={confirmGroup.bind(null, id, null)}
-                confirmText={`Confirm graduation for every eligible student of ${name}? They move from Family to Alumni.`}
+                confirmText={`Confirm graduation for every eligible student of ${name}? They move from Community and Networking to Alumni.`}
               >
                 <CheckCheck /> Confirm all of {name}
               </ActionButton>

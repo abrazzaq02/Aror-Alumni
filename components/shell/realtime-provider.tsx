@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { notificationBody } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/client";
 import type { Message, Notification } from "@/lib/types";
 
@@ -105,7 +106,7 @@ export function RealtimeProvider({
           setCounts((c) => ({ ...c, notifications: c.notifications + 1 }));
           if (n.type === "new_message") return; // the message itself shows a toast
           toast(n.title, {
-            description: n.body ?? undefined,
+            description: notificationBody(n) ?? undefined,
             action: n.link ? { label: "View", onClick: () => router.push(n.link!) } : undefined,
           });
           if (/^(connection|account|academic|graduation|alumni)/.test(n.type)) {

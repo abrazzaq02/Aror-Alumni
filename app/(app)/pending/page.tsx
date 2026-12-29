@@ -17,7 +17,7 @@ export default async function PendingPage() {
       icon: Hourglass,
       color: "#F59E0B",
       title: "Awaiting admin approval",
-      text: "Thanks for joining! Your university email is verified. An administrator is now verifying your batch and program. Family, Alumni and Search unlock once you're approved — we'll notify you.",
+      text: "Thanks for joining! Your university email is verified. An administrator is now verifying your batch and program. Community and Networking, Alumni and Search unlock once you're approved — we'll notify you.",
     },
     rejected: {
       icon: ShieldX,

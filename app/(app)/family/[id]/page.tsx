@@ -38,7 +38,7 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
     <div>
       <Button asChild variant="ghost" size="sm" className="mb-4">
         <Link href="/family">
-          <ArrowLeft /> Family
+          <ArrowLeft /> Community and Networking
         </Link>
       </Button>
       <ProfileView

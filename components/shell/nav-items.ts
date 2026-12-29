@@ -16,7 +16,7 @@ import {
 export const NAV_ITEMS = [
   { href: "/", label: "Home", icon: Home, color: "#7A1F2B" },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, color: "#F59E0B" },
-  { href: "/family", label: "Family", icon: Users, color: "#3B82F6", need: "verified" },
+  { href: "/family", label: "Community and Networking", icon: Users, color: "#3B82F6", need: "verified" },
   { href: "/alumni", label: "Alumni", icon: GraduationCap, color: "#0D9488", need: "verified" },
   { href: "/search", label: "Search", icon: Search, color: "#8B5CF6", need: "verified" },
   { href: "/messages", label: "Messages", icon: MessageCircle, color: "#22C55E", need: "chat", count: "messages" },

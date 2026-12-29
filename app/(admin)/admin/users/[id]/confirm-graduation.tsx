@@ -25,7 +25,7 @@ export function ConfirmGraduation({ userId, name, reached, today }: { userId: st
         className="w-full"
         variant="teal"
         disabled={!reached && !date}
-        confirmText={`Confirm that ${name} has graduated? They move from Family to Alumni.`}
+        confirmText={`Confirm that ${name} has graduated? They move from Community and Networking to Alumni.`}
         action={() => confirmGraduation([userId], reached ? undefined : date)}
       >
         <GraduationCap /> Confirm graduation

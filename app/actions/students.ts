@@ -120,7 +120,7 @@ export async function setGraduationHold(userId: string, hold: boolean, reason?: 
     p_hold: hold,
     p_reason: reason?.trim().slice(0, 500) || null,
   });
-  return error ? failure(error) : done(hold ? "Graduation is on hold. The student stays in Family." : "Hold removed.");
+  return error ? failure(error) : done(hold ? "Graduation is on hold. The student stays in Community and Networking." : "Hold removed.");
 }
 
 export async function runGraduationJob(): Promise<ActionResult> {

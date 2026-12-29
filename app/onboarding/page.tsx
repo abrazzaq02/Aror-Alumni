@@ -41,7 +41,7 @@ export default async function OnboardingPage() {
           <div>
             <h1 className="font-display text-3xl font-semibold tracking-tight">Welcome, {profile.full_name.split(" ")[0] || "there"}!</h1>
             <p className="mt-1 text-muted-foreground">
-              Let&apos;s set up your profile. An admin verifies it, then you join your batch in Family.
+              Let&apos;s set up your profile. An admin verifies it, then you join your batch in Community and Networking.
             </p>
           </div>
         </div>

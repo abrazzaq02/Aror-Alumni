@@ -51,7 +51,7 @@ export async function requireOnboarded() {
   return ctx;
 }
 
-/** Family, Alumni and Search: verified students and alumni (also enforced by the database). */
+/** Community and Networking, Alumni and Search: verified students and alumni (also enforced by the database). */
 export async function requireVerified() {
   const ctx = await requireOnboarded();
   if (!isVerified(ctx.profile)) redirect("/pending");

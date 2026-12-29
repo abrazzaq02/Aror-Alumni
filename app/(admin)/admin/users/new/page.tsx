@@ -46,7 +46,7 @@ export default async function AddStudentPage() {
           <UserPlus className="size-5 text-primary" /> Add a student
         </h2>
         <p className="mb-5 mt-1 text-sm text-muted-foreground">
-          The student is already verified by you. They register with this email, choose a password, and appear in Family. No email is sent, so please tell them.
+          The student is already verified by you. They register with this email, choose a password, and appear in Community and Networking. No email is sent, so please tell them.
         </p>
         <ActionForm action={addStudent} resetOnSuccess className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">

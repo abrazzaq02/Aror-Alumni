@@ -78,7 +78,7 @@ export interface DirectoryProfile {
   registration_number: string | null;
 }
 
-/** Card shown in Family and Alumni lists. */
+/** Card shown in Community and Networking and Alumni lists. */
 export interface PersonCardData {
   id: string;
   full_name: string;
