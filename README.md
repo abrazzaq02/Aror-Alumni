@@ -162,7 +162,7 @@ After deploying, open **`https://<your-site>/api/health`**. It checks every piec
 - **Admin-only logins** on another domain need a row in `email_exceptions` (added in the SQL editor) and an admin role; other outside addresses are refused.
 - **Domain lock:** the `enforce_university_email` trigger rejects any `auth.users` row whose email does not end in `@aror.edu.pk`, even for direct API calls with the anon key.
 - **Profiles:** the raw `profiles` table is readable only by its owner and admins. Verified members read others through `family_directory` (cards) and `alumni_directory` (full profiles). Registration numbers and students' contact details go only to the owner and admins; alumni also see other alumni's contact details. Users can update only whitelisted columns, and triggers block changes to status, role, verified batch, program and graduation fields.
-- **Chat:** alumni only. Messages can be read only by the two participants and sent only while the connection is accepted, both are alumni and neither has blocked the other. Realtime channels are private. Admins see only the messages attached to a report.
+- **Chat:** students may send a message request to alumni, and alumni to each other (one per day). Nothing opens before the receiver accepts; the request text becomes the first message. Students cannot message students. Messages can be read only by the two participants and sent only while the connection is accepted and neither has blocked the other. Realtime channels are private. Admins see only the messages attached to a report.
 - **Admin actions** go through `SECURITY DEFINER` RPCs or RLS policies that check `is_admin()` / super admin in the database. Users cannot create notifications or grant themselves roles. Admin changes, record views and automatic transitions are written to `audit_logs`, which nobody can edit through the app.
 - **Rate limits** are stored in `auth_rate_limits`, which no client can read or write directly. Access goes only through `SECURITY DEFINER` functions that whitelist actions, and a counter can be cleared only by the signed-in owner of that email. This is on top of Supabase Auth's own limits.
 - **Times** (chat timestamps, "Today/Yesterday") are rendered in each viewer's own time zone after hydration, because the Vercel server runs in UTC.
@@ -183,7 +183,7 @@ Tested end to end with Playwright against a local Supabase stack:
 - Adding batches, programs and students, editing records, deleting an account and the audit log.
 - Block, report with evidence, and reviewing a report as admin.
 - Upgrading a database with older accounts, and a fresh install.
-- Chat request → accept → real-time messaging with "Seen" receipts.
+- Message request → accept → real-time messaging with "Seen" receipts.
 - Avatar upload, profile edit, logout and route protection.
 - Password reset via email link, and suspension lockout.
 

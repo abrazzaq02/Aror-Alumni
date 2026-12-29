@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Check, Clock, Loader2, MessageCircle, Send, UserMinus, UserPlus, X } from "lucide-react";
+import { Check, Clock, Loader2, MessageCircle, Send, UserMinus, X } from "lucide-react";
 import { toast } from "sonner";
 import { cancelConnection, respondConnectionRequest, sendConnectionRequest } from "@/app/actions/connections";
 import { Button } from "@/components/ui/button";
@@ -138,21 +138,22 @@ export function ConnectionButton({
   return (
     <>
       <Button size={size} className={className} onClick={() => setOpen(true)} disabled={pending}>
-        {pending ? <Loader2 className="animate-spin" /> : <UserPlus />} Send Chat Request
+        {pending ? <Loader2 className="animate-spin" /> : <MessageCircle />} Send Message Request
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Send a chat request to {otherName}</DialogTitle>
+            <DialogTitle>Message {otherName}</DialogTitle>
             <DialogDescription>
-              They&apos;ll be notified and can accept or decline. Once accepted, you can message each other privately. You can send one chat request per day.
+              Your message is sent as a request. If they accept, it opens as a chat and you can both keep writing. You can send one request per day.
             </DialogDescription>
           </DialogHeader>
           <Textarea
             value={note}
             onChange={(e) => setNote(e.target.value.slice(0, 300))}
-            placeholder="Add a short note (optional) — e.g. Hi! We were in the same studio class."
+            placeholder="Introduce yourself and say why you are writing."
             rows={3}
+            aria-label="Your message"
           />
           <p className="-mt-2 text-right text-xs text-muted-foreground">{note.length}/300</p>
           <DialogFooter>
@@ -160,7 +161,7 @@ export function ConnectionButton({
               Cancel
             </Button>
             <Button
-              disabled={pending}
+              disabled={pending || !note.trim()}
               onClick={() =>
                 run(
                   () => sendConnectionRequest(otherId, note),

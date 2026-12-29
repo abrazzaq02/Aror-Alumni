@@ -22,7 +22,7 @@ import type { Batch } from "@/lib/types";
 const REASONS = [
   { icon: ShieldCheck, color: "#0D9488", title: "Verified members only", text: "Every member signs up with an official @aror.edu.pk email, verified by a one-time code." },
   { icon: Users, color: "#8B5CF6", title: "Find your batchmates", text: "See enrolled students in Family, and search alumni by department, year, profession or city." },
-  { icon: MessageCircle, color: "#3B82F6", title: "Private alumni chat", text: "Alumni send a chat request and start messaging once it's accepted. No spam, no strangers." },
+  { icon: MessageCircle, color: "#3B82F6", title: "Private chat with alumni", text: "Send an alumni member a message request. The chat opens once they accept. No spam." },
   { icon: Lock, color: "#F59E0B", title: "Approved members only", text: "Profiles are visible only to members approved by an admin. Contact details only to alumni." },
 ];
 
@@ -218,7 +218,7 @@ export default async function LandingPage() {
               {[
                 { n: 1, t: "Verify your university email", d: "Register with your @aror.edu.pk address and a one-time code." },
                 { n: 2, t: "Complete your profile", d: "Add your batch, program and registration number. An admin verifies it." },
-                { n: 3, t: "Meet your family", d: "Find your batch in Family. After graduation, chat with alumni." },
+                { n: 3, t: "Meet your family", d: "Find your batch in Family. Send alumni a message request." },
               ].map((s) => (
                 <li key={s.n} className="flex gap-4 rounded-2xl bg-white/10 p-4 backdrop-blur-sm">
                   <span className="grid size-9 shrink-0 place-items-center rounded-full bg-amber-400 font-bold text-charcoal">{s.n}</span>

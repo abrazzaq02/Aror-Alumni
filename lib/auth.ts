@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { isAlumni, isVerified } from "@/lib/access";
+import { canChat, isAlumni, isVerified } from "@/lib/access";
 import { isConfigured } from "@/lib/config";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
@@ -58,7 +58,14 @@ export async function requireVerified() {
   return ctx;
 }
 
-/** Chat and chat requests: confirmed alumni only, admins included. */
+/** Messages and message requests: enrolled students and alumni. */
+export async function requireChat() {
+  const ctx = await requireVerified();
+  if (!canChat(ctx.profile)) redirect("/dashboard");
+  return ctx;
+}
+
+/** Alumni card: confirmed alumni only, admins included. */
 export async function requireAlumni() {
   const ctx = await requireVerified();
   if (!isAlumni(ctx.profile)) redirect("/dashboard?notice=alumni-only");

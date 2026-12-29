@@ -66,8 +66,8 @@ export default async function AdminOverview() {
         <StatCard icon={Building2} label="Programs" value={s.departments ?? 0} color="#EC4899" hint={`in ${s.faculties ?? 0} faculties`} />
         <StatCard icon={UserPen} label="Profile not finished" value={unfinished.count ?? 0} color="#64748B" />
         <StatCard icon={Ban} label="Rejected or suspended" value={(s.rejected ?? 0) + (s.suspended ?? 0)} color="#DC2626" />
-        <StatCard icon={MessageCircle} label="Chat requests waiting" value={s.chat_requests_pending ?? 0} color="#3B82F6" />
-        <StatCard icon={Handshake} label="Chat requests accepted" value={s.connections ?? 0} color="#22C55E" />
+        <StatCard icon={MessageCircle} label="Message requests waiting" value={s.chat_requests_pending ?? 0} color="#3B82F6" />
+        <StatCard icon={Handshake} label="Message requests accepted" value={s.connections ?? 0} color="#22C55E" />
         <StatCard icon={Flag} label="Open reports" value={s.open_reports ?? 0} color="#EC4899" />
       </div>
 

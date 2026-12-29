@@ -4,11 +4,12 @@ import { Inbox, Send, UserPlus } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { requireAlumni } from "@/lib/auth";
+import { academicLabel } from "@/lib/academic";
+import { requireChat } from "@/lib/auth";
 import type { DirectoryProfile } from "@/lib/types";
 import { RequestRow } from "./request-row";
 
-export const metadata: Metadata = { title: "Chat Requests" };
+export const metadata: Metadata = { title: "Message Requests" };
 
 interface Row {
   id: string;
@@ -21,7 +22,7 @@ interface Row {
 
 export default async function RequestsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab } = await searchParams;
-  const { supabase, user } = await requireAlumni();
+  const { supabase, user } = await requireChat();
   const sentTab = tab === "sent";
 
   const { data } = await supabase
@@ -45,7 +46,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader icon={UserPlus} title="Chat Requests" description="Accept a request to unlock private messaging." color="#EC4899" />
+      <PageHeader icon={UserPlus} title="Message Requests" description="Accept a request to open the chat. Nobody can message you before you accept." color="#EC4899" />
       <div className="mb-5 inline-flex rounded-xl bg-beige p-1">
         <TabLink href="/requests" active={!sentTab} icon={Inbox} label="Received" count={incoming ?? 0} />
         <TabLink href="/requests?tab=sent" active={sentTab} icon={Send} label="Sent" count={sent ?? 0} />
@@ -65,9 +66,9 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
                 createdAt={r.created_at}
                 person={{
                   id: otherId,
-                  name: p?.full_name ?? "Alumni member",
+                  name: p?.full_name ?? "Member",
                   avatar: p?.avatar_url ?? null,
-                  subtitle: p ? [p.batch_name, p.department, p.current_job].filter(Boolean).join(" · ") : "",
+                  subtitle: p ? [academicLabel(p.academic_status, p.academic_year), p.batch_name, p.department, p.current_job].filter(Boolean).join(" · ") : "",
                 }}
               />
             );
@@ -77,15 +78,15 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
         <EmptyState
           icon={sentTab ? Send : Inbox}
           color="#EC4899"
-          title={sentTab ? "No pending sent requests" : "No new chat requests"}
+          title={sentTab ? "No pending sent requests" : "No new message requests"}
           description={
             sentTab
               ? "Requests you send will appear here until they're answered."
-              : "When alumni want to chat with you, their requests will appear here."
+              : "When someone wants to message you, the request appears here."
           }
           action={
             <Button asChild>
-              <Link href="/alumni">Find alumni to connect with</Link>
+              <Link href="/alumni">Find alumni to message</Link>
             </Button>
           }
         />

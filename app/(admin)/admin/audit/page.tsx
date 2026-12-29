@@ -25,8 +25,8 @@ const PERMISSIONS = [
   ["Alumni contact details", "No", "Yes", "Yes"],
   ["Students' contact details and registration numbers", "No", "No", "Yes, logged"],
   ["Alumni card", "No", "Own only", "Only if alumni"],
-  ["Alumni chat", "No", "Yes", "Only if alumni"],
-  ["Read private chats", "No", "Own only", "Reported parts only"],
+  ["Message requests and chat", "With alumni", "Yes", "If student or alumni"],
+  ["Read private chats", "Own only", "Own only", "Reported parts only"],
   ["Change roles, delete accounts", "No", "No", "Super admin"],
 ];
 

@@ -11,17 +11,19 @@ import { useRealtime } from "./realtime-provider";
 export function SidebarNav({
   isAdmin,
   verified,
+  chat,
   alumni,
   onNavigate,
 }: {
   isAdmin: boolean;
   verified: boolean;
+  chat: boolean;
   alumni: boolean;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
   const { counts } = useRealtime();
-  const items = NAV_ITEMS.filter((item) => !("need" in item) || (item.need === "alumni" ? alumni : verified));
+  const items = NAV_ITEMS.filter((item) => !("need" in item) || { verified, chat, alumni }[item.need]);
 
   return (
     <div className="flex h-full flex-col">

@@ -8,7 +8,7 @@ import { DirectoryFilters } from "@/components/directory-filters";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { isAlumni } from "@/lib/access";
+import { canChat } from "@/lib/access";
 import { requireVerified } from "@/lib/auth";
 import { loadFilterOptions } from "@/lib/programs";
 import type { TreeNode } from "@/lib/types";
@@ -61,7 +61,7 @@ export default async function AlumniPage({ searchParams }: { searchParams: Promi
       <div className="space-y-6">
         <DirectoryFilters batches={options.batches} departments={options.departments} listParam />
         <Suspense key={JSON.stringify(query)} fallback={<GridSkeleton />}>
-          <AlumniGrid supabase={supabase} userId={user.id} canConnect={isAlumni(profile)} query={query} basePath="/alumni" />
+          <AlumniGrid supabase={supabase} userId={user.id} canConnect={canChat(profile)} query={query} basePath="/alumni" />
         </Suspense>
       </div>
     </div>

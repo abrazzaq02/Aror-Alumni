@@ -17,7 +17,7 @@ import { EmptyState } from "@/components/empty-state";
 import { OnlineAvatar } from "@/components/online-avatar";
 import { StatCard } from "@/components/stat-card";
 import { Button } from "@/components/ui/button";
-import { isAlumni, isVerified } from "@/lib/access";
+import { canChat, isAlumni, isVerified } from "@/lib/access";
 import { monthYear, yearLabel } from "@/lib/academic";
 import { requireOnboarded } from "@/lib/auth";
 import { getConnectionMap } from "@/lib/connections";
@@ -30,6 +30,7 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default async function DashboardPage() {
   const { supabase, user, profile } = await requireOnboarded();
   const alumni = isAlumni(profile);
+  const chat = canChat(profile);
   const firstName = profile.full_name.split(" ")[0] || "there";
 
   if (!isVerified(profile)) {
@@ -75,7 +76,7 @@ export default async function DashboardPage() {
   const s = (stats ?? {}) as Record<string, number>;
   const recentList = (recent ?? []) as DirectoryProfile[];
   const candidates = (suggestedRaw ?? []) as DirectoryProfile[];
-  const connMap = await getConnectionMap(supabase, user.id, !alumni ? [] : [...new Set([...candidates, ...recentList].map((a) => a.id))]);
+  const connMap = await getConnectionMap(supabase, user.id, !chat ? [] : [...new Set([...candidates, ...recentList].map((a) => a.id))]);
   const suggested = candidates.filter((a) => !connMap.has(a.id) || connMap.get(a.id)!.status === "cancelled").slice(0, 3);
 
   return (
@@ -85,7 +86,7 @@ export default async function DashboardPage() {
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {alumni ? (
-          <StatCard icon={Clock} label="Pending Chat Requests" value={s.pending_requests ?? 0} color="#F59E0B" hint={`${s.connections ?? 0} connections`} />
+          <StatCard icon={Clock} label="Message requests" value={s.pending_requests ?? 0} color="#F59E0B" hint={`${s.connections ?? 0} connections`} />
         ) : (
           <StatCard
             icon={School}
@@ -121,7 +122,7 @@ export default async function DashboardPage() {
           {suggested.length ? (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {suggested.map((a) => (
-                <AlumniCard key={a.id} alum={a} currentUserId={user.id} canConnect={alumni} connection={connMap.get(a.id) ?? null} />
+                <AlumniCard key={a.id} alum={a} currentUserId={user.id} canConnect={chat} connection={connMap.get(a.id) ?? null} />
               ))}
             </div>
           ) : (
@@ -169,7 +170,7 @@ export default async function DashboardPage() {
               </Link>
             </Button>
             <Button asChild variant="secondary" size="sm">
-              {alumni ? (
+              {chat ? (
                 <Link href="/messages">
                   <MessageCircle className="text-brand-green" /> Messages
                 </Link>

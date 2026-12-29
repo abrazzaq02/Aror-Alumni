@@ -15,15 +15,16 @@ function clean(message: string) {
 export async function sendConnectionRequest(receiverId: string, message?: string): Promise<ActionResult> {
   if (!uuid.safeParse(receiverId).success) return { ok: false, error: "Invalid user" };
   const note = (message ?? "").trim().slice(0, 300);
+  if (!note) return { ok: false, error: "Write a short message first." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("send_connection_request", {
     p_receiver: receiverId,
-    p_message: note || null,
+    p_message: note,
   });
   if (error) return { ok: false, error: clean(error.message) };
   revalidatePath(`/alumni/${receiverId}`);
   revalidatePath("/requests");
-  return { ok: true, message: "Chat request sent!" };
+  return { ok: true, message: "Message request sent!" };
 }
 
 export async function respondConnectionRequest(

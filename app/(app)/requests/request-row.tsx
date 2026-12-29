@@ -6,6 +6,7 @@ import { useTransition } from "react";
 import { Check, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { cancelConnection, respondConnectionRequest } from "@/app/actions/connections";
+import { BlockButton } from "@/components/block-button";
 import { OnlineAvatar } from "@/components/online-avatar";
 import { Button } from "@/components/ui/button";
 import { LocalTime } from "@/components/local-time";
@@ -33,11 +34,11 @@ export function RequestRow({
         <div className="min-w-0">
           <p className="truncate font-semibold">{person.name}</p>
           {person.subtitle && <p className="truncate text-xs text-muted-foreground">{person.subtitle}</p>}
-          {message && <p className="mt-1 line-clamp-2 rounded-lg bg-background px-2.5 py-1.5 text-sm italic">“{message}”</p>}
+          {message && <p className="mt-1 whitespace-pre-wrap break-words rounded-2xl rounded-bl-md bg-[#FAEFC9] px-3.5 py-2 text-sm">{message}</p>}
           <p className="mt-1 text-[11px] text-muted-foreground"><LocalTime date={createdAt} /></p>
         </div>
       </Link>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {direction === "received" ? (
           <>
             <Button
@@ -69,8 +70,9 @@ export function RequestRow({
                 })
               }
             >
-              <X /> Reject
+              <X /> Decline
             </Button>
+            <BlockButton userId={person.id} name={person.name} blocked={false} />
           </>
         ) : (
           <Button

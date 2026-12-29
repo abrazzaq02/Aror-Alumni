@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ChatWindow } from "@/components/chat/chat-window";
-import { requireAlumni } from "@/lib/auth";
+import { requireChat } from "@/lib/auth";
 import type { ConversationSummary, Message } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Chat" };
@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Chat" };
 export default async function ConversationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const { supabase, user } = await requireAlumni();
+  const { supabase, user } = await requireChat();
 
   // RLS guarantees only participants can see the conversation or its messages.
   const { data: convs } = await supabase.rpc("get_my_conversations");

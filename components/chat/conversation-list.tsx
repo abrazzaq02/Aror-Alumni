@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Check, CheckCheck, MessageCircle, Search } from "lucide-react";
+import { Check, CheckCheck, ChevronRight, Inbox, MessageCircle, Search } from "lucide-react";
 import { OnlineAvatar } from "@/components/online-avatar";
 import { useRealtime } from "@/components/shell/realtime-provider";
 import { createClient } from "@/lib/supabase/client";
@@ -14,7 +14,7 @@ import { LocalTime } from "@/components/local-time";
 export function ConversationList({ initial }: { initial: ConversationSummary[] }) {
   const supabase = createClient();
   const pathname = usePathname();
-  const { userId, online } = useRealtime();
+  const { userId, online, counts } = useRealtime();
   const [items, setItems] = useState(initial);
   const [q, setQ] = useState("");
 
@@ -56,11 +56,19 @@ export function ConversationList({ initial }: { initial: ConversationSummary[] }
           />
         </div>
       </div>
+      <Link href="/requests" className="flex items-center gap-3 border-b border-border/60 px-4 py-3 text-sm font-semibold hover:bg-background/70">
+        <Inbox className="size-5 text-brand-teal" />
+        <span className="flex-1">Message requests</span>
+        {counts.requests > 0 && (
+          <span className="grid min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-white">{counts.requests}</span>
+        )}
+        <ChevronRight className="size-4 text-muted-foreground" />
+      </Link>
       <ul className="flex-1 overflow-y-auto scrollbar-thin">
         {filtered.length === 0 && (
           <li className="flex flex-col items-center px-6 py-14 text-center text-sm text-muted-foreground">
             <MessageCircle className="mb-3 size-10 text-brand-green/60" />
-            {items.length ? "No conversations match." : "No conversations yet. Accept or send a chat request to start messaging."}
+            {items.length ? "No conversations match." : "No conversations yet. Send a message request to an alumni member to start."}
           </li>
         )}
         {filtered.map((c) => {

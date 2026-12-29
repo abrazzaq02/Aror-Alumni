@@ -34,12 +34,12 @@ export function useIsOnline(userId?: string | null) {
 
 export function RealtimeProvider({
   userId,
-  alumni,
+  chat,
   initialCounts,
   children,
 }: {
   userId: string;
-  alumni: boolean;
+  chat: boolean;
   initialCounts: Counts;
   children: React.ReactNode;
 }) {
@@ -79,10 +79,10 @@ export function RealtimeProvider({
 
   // presence + live events
   useEffect(() => {
-    // Online status is shared between alumni only: the channel is private and
+    // Online status is shared between members who can chat: the channel is private and
     // the database decides who may join it.
     let closed = false;
-    const presence = alumni ? supabase.channel("online-users", { config: { private: true, presence: { key: userId } } }) : null;
+    const presence = chat ? supabase.channel("online-users", { config: { private: true, presence: { key: userId } } }) : null;
     if (presence) {
       presence.on("presence", { event: "sync" }, () => setOnline(new Set(Object.keys(presence.presenceState()))));
       supabase.realtime.setAuth().then(() => {
@@ -137,7 +137,7 @@ export function RealtimeProvider({
       if (presence) supabase.removeChannel(presence);
       supabase.removeChannel(events);
     };
-  }, [supabase, userId, alumni, router, refreshCounts]);
+  }, [supabase, userId, chat, router, refreshCounts]);
 
   const value = useMemo(() => ({ userId, online, counts, refreshCounts }), [userId, online, counts, refreshCounts]);
   return <RealtimeContext.Provider value={value}>{children}</RealtimeContext.Provider>;

@@ -13,14 +13,14 @@ export default function MessagesIndex() {
       </div>
       <h1 className="mt-5 font-display text-2xl font-semibold">Your private conversations</h1>
       <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-        Select a chat to start messaging. You can message any alumnus who has accepted your chat request.
+        Select a chat to start messaging. Send a request to an alumni member. When they accept, the chat opens here.
       </p>
       <div className="mt-6 flex gap-2">
         <Button asChild variant="teal">
           <Link href="/alumni">Find alumni</Link>
         </Button>
         <Button asChild variant="outline">
-          <Link href="/requests">Chat requests</Link>
+          <Link href="/requests">Message requests</Link>
         </Button>
       </div>
     </div>

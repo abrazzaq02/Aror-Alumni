@@ -23,6 +23,7 @@ export function Topbar({
   avatarUrl,
   isAdmin,
   verified,
+  chat,
   alumni,
 }: {
   name: string;
@@ -30,6 +31,7 @@ export function Topbar({
   avatarUrl: string | null;
   isAdmin: boolean;
   verified: boolean;
+  chat: boolean;
   alumni: boolean;
 }) {
   const { counts, userId } = useRealtime();
@@ -56,7 +58,7 @@ export function Topbar({
             <IconLink href="/notifications" label="Notifications" count={counts.notifications} color="#F97316">
               <Bell className="size-5" />
             </IconLink>
-            {alumni && (
+            {chat && (
               <IconLink href="/messages" label="Messages" count={counts.messages} color="#22C55E">
                 <MessageCircle className="size-5" />
               </IconLink>
@@ -115,7 +117,7 @@ export function Topbar({
             >
               <X className="size-5" />
             </button>
-            <SidebarNav isAdmin={isAdmin} verified={verified} alumni={alumni} onNavigate={() => setOpen(false)} />
+            <SidebarNav isAdmin={isAdmin} verified={verified} chat={chat} alumni={alumni} onNavigate={() => setOpen(false)} />
           </aside>
         </div>
       )}

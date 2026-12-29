@@ -8,7 +8,7 @@ import { ConnectionButton } from "@/components/connection-button";
 import { ProfileView } from "@/components/profile-view";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { isAlumni } from "@/lib/access";
+import { canChat } from "@/lib/access";
 import { requireVerified } from "@/lib/auth";
 import type { ConnectionInfo, DirectoryProfile } from "@/lib/types";
 import { timeAgo } from "@/lib/utils";
@@ -26,7 +26,7 @@ export default async function AlumniProfilePage({ params }: { params: Promise<{ 
   const { data: alum } = await supabase.from("alumni_directory").select("*").eq("id", id).maybeSingle<DirectoryProfile>();
   if (!alum) notFound();
   if (alum.academic_status !== "alumni") redirect(`/family/${id}`);
-  const canConnect = isAlumni(profile);
+  const canConnect = canChat(profile);
 
   const [{ data: conn }, { data: block }] = canConnect
     ? await Promise.all([
@@ -67,7 +67,7 @@ export default async function AlumniProfilePage({ params }: { params: Promise<{ 
             )}
             {canConnect && !block && connection?.status !== "accepted" && (
               <p className="text-xs text-muted-foreground">
-                Messaging is available after {alum.full_name.split(" ")[0]} accepts your chat request.
+                Messaging is available after {alum.full_name.split(" ")[0]} accepts your message request.
               </p>
             )}
             <ReportButton userId={alum.id} name={alum.full_name} />

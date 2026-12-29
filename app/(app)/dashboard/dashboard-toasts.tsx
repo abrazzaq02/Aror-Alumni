@@ -10,7 +10,7 @@ export function DashboardToasts() {
   useEffect(() => {
     if (params.get("welcome")) toast.success("Your profile is ready. Welcome aboard!");
     if (params.get("passwordUpdated")) toast.success("Your password has been updated.");
-    if (params.get("notice") === "alumni-only") toast.info("Messages and the alumni card are for alumni. They open once your graduation is confirmed.");
+    if (params.get("notice") === "alumni-only") toast.info("The alumni card is for alumni. It opens once your graduation is confirmed.");
     if (params.get("welcome") || params.get("passwordUpdated") || params.get("notice")) router.replace("/dashboard");
   }, [params, router]);
   return null;

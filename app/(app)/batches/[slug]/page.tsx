@@ -9,7 +9,7 @@ import { DirectoryFilters } from "@/components/directory-filters";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireVerified } from "@/lib/auth";
-import { isAlumni } from "@/lib/access";
+import { canChat } from "@/lib/access";
 import { loadFilterOptions } from "@/lib/programs";
 import type { Batch } from "@/lib/types";
 
@@ -72,7 +72,7 @@ export default async function BatchPage({
           </div>
         }
       >
-        <AlumniGrid supabase={supabase} userId={user.id} canConnect={isAlumni(profile)} query={query} basePath={`/batches/${batch.slug}`} fixedBatchId={batch.id} />
+        <AlumniGrid supabase={supabase} userId={user.id} canConnect={canChat(profile)} query={query} basePath={`/batches/${batch.slug}`} fixedBatchId={batch.id} />
       </Suspense>
     </div>
   );

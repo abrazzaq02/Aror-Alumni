@@ -3,19 +3,21 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, Clock, ShieldCheck } from "lucide-react";
 import { AcademicBadges } from "@/components/academic-badges";
+import { ConnectionButton } from "@/components/connection-button";
 import { ProfileView } from "@/components/profile-view";
 import { ReportButton } from "@/components/report-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { canChat, isAlumni } from "@/lib/access";
 import { requireVerified } from "@/lib/auth";
-import type { DirectoryProfile } from "@/lib/types";
+import type { ConnectionInfo, DirectoryProfile } from "@/lib/types";
 import { timeAgo } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Student profile" };
 
 export default async function StudentProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { supabase, user, role } = await requireVerified();
+  const { supabase, user, profile, role } = await requireVerified();
   if (id === user.id) redirect("/profile");
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
@@ -27,6 +29,11 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
   // Only admins receive accounts that are not verified or no longer enrolled.
   if (student.status !== "approved" || student.academic_status === "inactive") redirect(`/admin/users/${id}`);
 
+  // Alumni do not write to students first, but can answer or continue a chat.
+  const { data: conn } = canChat(profile) ? await supabase.rpc("get_connection_status", { p_other: id }) : { data: null };
+  const connection = (conn ?? null) as ConnectionInfo | null;
+  const active = isAlumni(profile) && (connection?.status === "accepted" || (connection?.status === "pending" && connection.receiver_id === user.id));
+
   return (
     <div>
       <Button asChild variant="ghost" size="sm" className="mb-4">
@@ -37,6 +44,7 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
       <ProfileView
         data={student}
         hiddenContact={!role}
+        actions={active ? <ConnectionButton otherId={student.id} otherName={student.full_name} currentUserId={user.id} connection={connection} /> : undefined}
         badges={
           <>
             <AcademicBadges status={student.academic_status} year={student.academic_year} />
